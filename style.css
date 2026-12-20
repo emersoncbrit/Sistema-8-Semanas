@@ -1267,3 +1267,42 @@ main:after {
   color: var(--blue);
   border: 1px solid var(--blue);
 }
+.forecast {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  margin: auto;
+}
+.forecast article {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 12px;
+  background: #071328ed;
+  border: 1px solid #38bdf866;
+  border-left: 3px solid var(--blue);
+}
+.forecast article span {
+  font-weight: bold;
+  color: #6bddff;
+}
+.forecast article div {
+  width: 100%;
+  color: #cedaf3;
+}
+.forecast p {
+  line-height: 1.35;
+}
+@media (max-height: 760px) {
+  .forecast {
+    gap: 7px;
+  }
+  .forecast article {
+    padding: 7px;
+  }
+  .forecast article div {
+    font-family: Rajdhani, sans-serif;
+  }
+}

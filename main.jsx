@@ -1,3 +1,4 @@
+import { Forecast } from "./Forecast";
 import { Sound, cue } from "./Sound";
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -88,13 +89,15 @@ function Days({ p, set }) {
     </div>
   );
 }
-function Setup({ p, set, notify }) {
+function Setup({ p, set, notify, show }) {
   let step = p.step,
     j = step - 1,
     id = p.ids[j],
     answers = p.answers || [],
     options = [[0], [1, 4], [2, 5], [3, 6]][j];
   function finish(a) {
+    const provided = defaults.map((_, i) => +a[i] > 0);
+
     if (p.retest) {
       if (
         a.some(
@@ -106,17 +109,37 @@ function Setup({ p, set, notify }) {
       set({
         step: null,
         retest: false,
-        tests: { ...p.tests, [week]: defaults.map((v, i) => +a[i] || v) },
+        tests: provided.some(Boolean)
+          ? {
+              ...p.tests,
+              [week]: defaults.map(
+                (v, i) => +a[i] || Object.values(p.tests).at(-1)[i],
+              ),
+            }
+          : p.tests,
+        quiz:
+          week === 8 && provided.some(Boolean)
+            ? {
+                ...p.quiz,
+                final: provided.map(
+                  (ok, i) =>
+                    ok || (!!p.tests[8] && p.quiz?.final?.[i] !== false),
+                ),
+              }
+            : p.quiz,
         answers: [],
       });
+      if (week === 8 && provided.some(Boolean)) show(true);
       return;
     }
     set({
       step: null,
       start: hoje(),
+      quiz: { provided, rest: p.rest },
       tests: { 0: defaults.map((v, i) => +a[i] || v) },
       answers: [],
     });
+    if (provided.some(Boolean)) show(true);
   }
   function next(skip) {
     let a = [...answers];
@@ -146,7 +169,7 @@ function Setup({ p, set, notify }) {
             <CalendarDays size={44} />
             <small>SISTEMA / 8 SEMANAS</small>
             <h1>Quais são seus dois dias de descanso?</h1>
-            <p>Treine em casa nos outros cinco dias.</p>
+            <p>Responda a quatro perguntas para estimar seu treino.</p>
           </div>
           <Days {...{ p, set }} />
           <p className="hint">Mude os dias em Ajustes. Pare se sentir dor.</p>
@@ -154,7 +177,9 @@ function Setup({ p, set, notify }) {
       ) : (
         <>
           <div>
-            <small>TESTE OPCIONAL</small>
+            <small>
+              {p.retest ? "REAVALIAÇÃO" : "QUIZ INICIAL"} · {step} / 4
+            </small>
             {p.retest || options.length === 1 ? (
               <h1>{names[id]}</h1>
             ) : (
@@ -185,11 +210,12 @@ function Setup({ p, set, notify }) {
               : "Quantas repetições confortáveis você faz?"}
             <input
               inputMode="numeric"
-              placeholder={"Padrão · " + defaults[j]}
+              placeholder={p.retest ? "Opcional" : "Padrão · " + defaults[j]}
               value={answers[j] || ""}
               onChange={(e) => {
                 let a = [...answers];
-                a[j] = e.target.value.replace(/\D/g, "").slice(0, 3);
+                if (!/^([1-9]\d{0,2})?$/.test(e.target.value)) return;
+                a[j] = e.target.value;
                 set({ answers: a });
               }}
             />
@@ -198,10 +224,19 @@ function Setup({ p, set, notify }) {
       )}
       <footer>
         <button onClick={() => (step ? next(true) : finish([]))}>
-          {step ? "Pular (usar valor padrão)" : "Pular testes e usar padrões"}
+          {p.retest
+            ? "Pular (manter referência)"
+            : step
+              ? "Pular (usar valor padrão)"
+              : "Pular testes e usar padrões"}
         </button>
         <Action onClick={() => next(false)}>
-          Próximo <ArrowRight />
+          {step === 4
+            ? p.retest
+              ? "Concluir teste"
+              : "Ver estimativa"
+            : "Próximo"}{" "}
+          <ArrowRight />
         </Action>
       </footer>
     </>
@@ -215,6 +250,7 @@ function Progress({ p, s, w, set, go }) {
       "Peso (kg)",
       "Cintura (cm)",
       "Treinos por semana",
+      "Quiz e estimativa",
     ],
     idx = items.indexOf(metric) - 1;
   let values = range(8).map((k) =>
@@ -277,7 +313,9 @@ function Progress({ p, s, w, set, go }) {
           <option key={x}>{x}</option>
         ))}
       </select>
-      {idx < 0 ? (
+      {idx === 7 ? (
+        <Forecast p={p} />
+      ) : idx < 0 ? (
         <svg
           aria-label="Radar de atributos"
           role="img"
@@ -336,7 +374,7 @@ function Progress({ p, s, w, set, go }) {
       ) : (
         <p>Seu primeiro registro aparecerá aqui.</p>
       )}
-      {idx >= 4 && idx < 6 ? (
+      {idx === 7 ? null : idx >= 4 && idx < 6 ? (
         <label>
           Semana {w + 1} · {metric}
           <input
@@ -496,6 +534,7 @@ function Burst({ level, week }) {
 function App({ account, leave }) {
   const key = account.key;
   const [sync, Y] = use(false);
+  const [forecast, show] = use(false);
   const pending = useRef(0);
 
   let [p, P] = use(() => account.initial || load(key)),
@@ -588,7 +627,7 @@ function App({ account, leave }) {
   useEffect(() => {
     if (setup) return;
     go(0);
-    if (!message && n < 56 && !log.done && !log.rest)
+    if (!forecast && !message && n < 56 && !log.done && !log.rest)
       M("[SISTEMA] Missão diária disponível");
     let logs = { ...p.logs };
     for (let j = 0; j <= Math.min(55, n); j++)
@@ -683,26 +722,7 @@ function App({ account, leave }) {
               <p>
                 {s.xp / 120} missões · {s.reps} repetições
               </p>
-              {range(2).map((j) => {
-                let values = Object.values(p.measures)
-                  .map((a) => a[j])
-                  .filter(Boolean);
-                return (
-                  <p key={j}>
-                    {j ? "Cintura (cm)" : "Peso (kg)"} ·{" "}
-                    {values.length > 1
-                      ? values[0] + " → " + values.at(-1)
-                      : values[0] || "Sem registro"}
-                  </p>
-                );
-              })}
-              {p.tests[8] && (
-                <p>
-                  Teste de repetições ·{" "}
-                  {p.tests[0].slice(0, 3).reduce((a, b) => a + b, 0)} →{" "}
-                  {p.tests[8].slice(0, 3).reduce((a, b) => a + b, 0)}
-                </p>
-              )}
+              <button onClick={() => show(true)}>Comparar com o quiz</button>
             </div>
             <button onClick={() => set({ step: 1, retest: true, answers: [] })}>
               Refazer teste
@@ -719,6 +739,10 @@ function App({ account, leave }) {
                     rest: p.rest,
                     seconds: p.seconds,
                     photos: p.photos,
+                    quiz: {
+                      provided: p.quiz?.final || p.quiz?.provided,
+                      rest: p.rest,
+                    },
                     tests: { 0: p.tests[8] || p.tests[0] },
                     ids: p.ids,
                     start: hoje(),
@@ -963,7 +987,12 @@ function App({ account, leave }) {
         {error && <p role="alert">Sem armazenamento. Exporte antes de sair.</p>}
         {message && tab === 0 && !setup && <div role="status">{message}</div>}
         {setup ? (
-          <Setup {...{ p, set, notify: M }} />
+          <Setup {...{ p, set, notify: M, show }} />
+        ) : tab === 0 && forecast ? (
+          <>
+            <Forecast p={p} />
+            <Action onClick={() => show(false)}>Ir para Hoje</Action>
+          </>
         ) : tab === 0 ? (
           today()
         ) : tab === 4 && i >= 0 && n < 56 ? (
@@ -1049,7 +1078,10 @@ function App({ account, leave }) {
                 aria-current={
                   tab === t || (tab >= 4 && j === 0) ? "page" : undefined
                 }
-                onClick={() => go(t)}
+                onClick={() => {
+                  show(false);
+                  go(t);
+                }}
               >
                 <Icon />
                 {tabs[j]}

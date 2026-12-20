@@ -23,3 +23,13 @@ Ganhos possíveis incluem mais resistência muscular, coordenação e controle d
 O modo convidado salva os dados no navegador. Com login, o plano e as séries são sincronizados pelo Supabase. Fotos e medidas continuam locais. Use o mesmo navegador, perfil e endereço do app. Antes de mudar de dispositivo ou domínio, use Ajustes → Exportar dados e guarde o arquivo em local privado. A exportação inclui as fotos e não há importação automática.
 
 Em Ajustes → Sons, escolha o volume ou toque no alto-falante para silenciar. O padrão inicial é 35%. A preferência fica separada dos dados do treino.
+
+## Quiz inicial e resultado final
+
+O quiz registra quantas repetições confortáveis você informa para cada movimento e quantos segundos consegue manter a prancha. Depois, mostra a meta por série no primeiro treino das semanas 1 e 8 e o volume previsto no ciclo. A projeção usa o plano inicial com 40 treinos, sem ajustes por dificuldade ou reavaliações. A última semana é de recuperação. Acesse novamente em Progresso → Quiz e estimativa.
+
+Na reavaliação, o app compara as respostas do início e do fim em repetições e segundos. Para ciclos iniciados antes da V11, as referências podem incluir valores padrão.
+
+## O que o app não faz
+
+Não estima peso, percentual de gordura, massa muscular nem aparência. A câmera acompanha movimentos e tempo. Peso e cintura são registros manuais opcionais e não participam da projeção. O quiz não prevê o desempenho máximo futuro.
