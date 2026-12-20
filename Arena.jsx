@@ -32,10 +32,16 @@ export function Lens({ id, add, stop }) {
     overlay = useRef(),
     plus = useRef(add),
     close = useRef(stop),
+    [attempt, retry] = useState(0),
+    [failed, fail] = useState(false),
     [hint, H] = useState("Preparando câmera…");
   plus.current = add;
   close.current = stop;
   useEffect(() => {
+    fail(false);
+    H("Preparando câmera…");
+    let timer,
+      stage = "camera";
     let stopped = false,
       stream,
       detector,
@@ -44,13 +50,24 @@ export function Lens({ id, add, stop }) {
       prev = 0;
     const exit = () => {
       stopped = true;
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((t) => t.stop());
       detector?.close();
       detector = null;
     };
+    function error(msg) {
+      if (stopped) return;
+      exit();
+      fail(true);
+      H(msg);
+    }
+    function watchdog(ms, msg) {
+      clearTimeout(timer);
+      timer = setTimeout(() => error(msg), ms);
+    }
     const back = () => {
-      if (document.hidden) {
+      if (document.hidden && stream && !stopped) {
         exit();
         close.current();
       }
@@ -58,19 +75,47 @@ export function Lens({ id, add, stop }) {
     document.addEventListener("visibilitychange", back);
     async function init() {
       try {
-        if (!navigator.mediaDevices?.getUserMedia) throw Error();
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-          },
-        });
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+          return error("Abra o app por HTTPS no Safari ou Chrome.");
+        watchdog(30000, "A câmera não respondeu. Confira a permissão.");
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: "user" },
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+            },
+          });
+        } catch (e) {
+          if (
+            stopped ||
+            !["OverconstrainedError", "NotFoundError", "AbortError"].includes(
+              e.name,
+            )
+          )
+            throw e;
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
         if (stopped) return exit();
         let v = ref.current;
+        const track = stream.getVideoTracks()[0];
+        if (!track) return error("Câmera não encontrada.");
+        track.onended = () => error("A câmera foi interrompida.");
+        v.muted = true;
+        v.playsInline = true;
         v.srcObject = stream;
+        watchdog(10000, "Não foi possível iniciar o vídeo.");
         await v.play();
+        if (stopped) return;
+        stage = "model";
+        watchdog(
+          45000,
+          "Detector indisponível. Confira a internet e tente novamente.",
+        );
         H("Carregando detector local…");
         const files = await FilesetResolver.forVisionTasks(
           new URL("./pose", document.baseURI).href,
@@ -84,6 +129,7 @@ export function Lens({ id, add, stop }) {
           numPoses: 1,
         });
         if (stopped) return exit();
+        watchdog(7000, "Sem imagem. Feche outros apps que usam a câmera.");
         const calc = tracker(id),
           canvas = overlay.current,
           ctx = canvas.getContext("2d");
@@ -92,11 +138,17 @@ export function Lens({ id, add, stop }) {
           frame = requestAnimationFrame(tick);
           if (now - prev < 75 || last === v.currentTime || v.readyState < 2)
             return;
+          if (!v.videoWidth || !v.videoHeight) return;
+          watchdog(5500, "Vídeo interrompido. Tente novamente.");
           prev = now;
           last = v.currentTime;
           try {
-            const W = (canvas.width = v.videoWidth),
-              L = (canvas.height = v.videoHeight);
+            const W = v.videoWidth,
+              L = v.videoHeight;
+            if (canvas.width !== W || canvas.height !== L) {
+              canvas.width = W;
+              canvas.height = L;
+            } else ctx.clearRect(0, 0, W, L);
             const pts = detector
               .detectForVideo(v, now)
               .landmarks[0]?.map((a) => ({
@@ -131,19 +183,21 @@ export function Lens({ id, add, stop }) {
             H(result.hint);
             if (result.inc) plus.current(result.inc);
           } catch {
-            exit();
-            H("Detector indisponível. Use o modo manual.");
+            error("Detector interrompido. Tente novamente.");
           }
         }
         frame = requestAnimationFrame(tick);
       } catch (e) {
-        if (!stopped)
-          H(
-            e.name === "NotAllowedError"
-              ? "Permita a câmera no navegador."
-              : "Câmera indisponível. Use HTTPS e confira a conexão.",
-          );
-        exit();
+        error(
+          stage === "model"
+            ? "Falha no detector. Verifique a conexão."
+            : {
+                NotAllowedError: "Libere a câmera nas permissões do site.",
+                NotReadableError: "Feche outros apps que usam a câmera.",
+                NotFoundError: "Nenhuma câmera foi encontrada.",
+                SecurityError: "Abra o link diretamente no navegador.",
+              }[e.name] || "Não foi possível abrir a câmera.",
+        );
       }
     }
     init();
@@ -151,12 +205,17 @@ export function Lens({ id, add, stop }) {
       exit();
       document.removeEventListener("visibilitychange", back);
     };
-  }, [id]);
+  }, [id, attempt]);
   return (
     <div className="lens">
       <video muted autoPlay playsInline ref={ref} />
       <canvas ref={overlay} />
-      <div>{hint}</div>
+      <div aria-live="polite" className={failed ? "fault" : ""}>
+        {hint}
+        {failed && (
+          <button onClick={() => retry((x) => x + 1)}>Tentar novamente</button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Sound, cue } from "./Sound";
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -522,6 +523,25 @@ function App({ account, leave }) {
     elapsed = log.since
       ? Math.max(0, Math.floor((clock - log.since) / 1000))
       : 0;
+  const lastTime = useRef({ left: 0, remaining: 0, hits: 0 });
+  useEffect(() => {
+    const before = lastTime.current;
+    const remaining = log.since
+      ? Math.max(0, (log.duration || goal) - elapsed)
+      : 0;
+    if (tab === 4) {
+      if (before.left > 0 && !left) cue("ready");
+      else if (
+        remaining !== before.remaining &&
+        before.remaining > 0 &&
+        remaining <= 3
+      )
+        cue(remaining ? "tick" : "ready");
+      else if (camera && hits > before.hits)
+        cue(hits >= goal ? "ready" : log.battle ? "hit" : "rep");
+    }
+    lastTime.current = { left, remaining, hits };
+  }, [left, elapsed, hits, tab, camera, goal, log.since]);
   function set(data) {
     const v = { ...p, ...data, pending: !!account.id };
     if (account.id && (v.start != null || p.start != null)) {
@@ -618,6 +638,7 @@ function App({ account, leave }) {
     });
     H(false);
 
+    cue(last ? ((s.xp + 120) % 360 === 0 ? "level" : "win") : "series");
     if (last) go(5);
     navigator.vibrate?.(30);
   }
@@ -752,6 +773,7 @@ function App({ account, leave }) {
             </div>
             <Action
               onClick={() => {
+                cue("start");
                 update({ started: true });
                 M("");
                 go(4);
@@ -838,7 +860,10 @@ function App({ account, leave }) {
           <Lens
             key={id}
             id={id}
-            stop={() => Cam(false)}
+            stop={() => {
+              if (hits) update({ draft: String(hits) });
+              Cam(false);
+            }}
             add={(inc) => Hit((x) => Math.min(goal, x + inc))}
           />
         ) : help ? (
@@ -975,6 +1000,7 @@ function App({ account, leave }) {
                 {account.id ? "Sair da conta" : "Entrar"}
               </button>
             </header>
+            <Sound />
             <Pwa db={db} id={account.id} enter={leave} />
             <div className="daysLabel">
               Descanso a partir de amanhã

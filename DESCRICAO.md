@@ -1,0 +1,25 @@
+# Sistema 8 Semanas
+
+O Sistema 8 Semanas é um aplicativo de treino em casa que transforma cada sessão em uma missão de RPG. Você pratica quatro movimentos com o peso do corpo e acompanha a evolução em séries concluídas, repetições e tempo de prancha.
+
+## Como funciona
+
+Escolha dois dias de descanso e defina suas referências iniciais ou use os valores sugeridos. A tela Hoje mostra os quatro objetivos. Toque em Começar treino para ver um exercício por vez, com demonstração, meta e dicas de execução.
+
+O plano padrão combina flexão de braço, Superman com puxada, agachamento livre e prancha isométrica. Cada exercício tem três séries. As pausas podem durar 60, 75 ou 90 segundos. A dificuldade registrada influencia as próximas metas. As semanas 4 e 8 reduzem o volume para recuperação.
+
+A câmera é opcional. O detector processa o vídeo no dispositivo, estima repetições e contabiliza o tempo em posição de prancha. O vídeo não é gravado nem enviado. A câmera não avalia a segurança da técnica. Confira o número, corrija se necessário e toque em Feito. Se houver dor, pare.
+
+No modo batalha, as repetições ou segundos de prancha reduzem a energia do adversário. Completar uma missão rende 120 XP. Níveis, rank, medalhas e radar ajudam a visualizar a participação. Os atributos são indicadores do jogo, sem valor clínico.
+
+## O que esperar
+
+Com cinco sessões por semana durante oito semanas, o plano prevê 40 missões, 480 séries e 4.800 XP se todas forem concluídas. É uma previsão de atividade. A evolução física depende do ponto de partida, execução e recuperação.
+
+Ganhos possíveis incluem mais resistência muscular, coordenação e controle do tronco. Para avaliar, compare o início e a semana 8 com a mesma variação de cada exercício e execução confortável. Observe se consegue fazer a mesma quantidade com menos esforço ou sustentar a prancha por mais tempo com boa técnica. Não há garantia de mudança de aparência ou peso.
+
+## Privacidade e atualização
+
+O modo convidado salva os dados no navegador. Com login, o plano e as séries são sincronizados pelo Supabase. Fotos e medidas continuam locais. Use o mesmo navegador, perfil e endereço do app. Antes de mudar de dispositivo ou domínio, use Ajustes → Exportar dados e guarde o arquivo em local privado. A exportação inclui as fotos e não há importação automática.
+
+Em Ajustes → Sons, escolha o volume ou toque no alto-falante para silenciar. O padrão inicial é 35%. A preferência fica separada dos dados do treino.

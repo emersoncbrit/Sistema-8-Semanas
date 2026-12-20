@@ -34,3 +34,11 @@ for (const id of [3, 6]) {
   assert.equal(n, 2);
 }
 console.log("7 movimentos sintéticos OK");
+const plank = tracker(3);
+let elapsed = 0;
+for (let j = 1; j <= 11; j++) {
+  const points = pose(3, false);
+  delete points[15];
+  elapsed += plank(points, j * 100).inc;
+}
+assert.equal(elapsed, 1);

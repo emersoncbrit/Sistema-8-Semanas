@@ -1236,3 +1236,34 @@ main:after {
     height: 24svh;
   }
 }
+.sounds {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  border: 1px solid #38bdf85c;
+  background: #060f24eb;
+}
+.sounds button {
+  color: #8adfff;
+}
+.sounds input {
+  flex: 1;
+  accent-color: var(--blue);
+  padding: 0;
+  min-width: 55px;
+}
+.sounds output {
+  width: 48px;
+}
+.lens > .fault {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  background: #060f24;
+}
+.fault button {
+  color: var(--blue);
+  border: 1px solid var(--blue);
+}

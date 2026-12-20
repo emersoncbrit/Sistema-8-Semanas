@@ -14,7 +14,7 @@ export function tracker(id) {
     stable = 0,
     previous = "",
     duration = 0,
-    pause = 0,
+    preferred = 0,
     missing = 0;
   return (points, now) => {
     let seconds = id === 3 || id === 6,
@@ -22,11 +22,13 @@ export function tracker(id) {
     last = now;
     const back = id === 1 || id === 4,
       squat = id === 2 || id === 5;
-    const required = back
-      ? [11, 13, 15, 23]
-      : squat
-        ? [11, 23, 25, 27]
-        : [11, 13, 15, 23, 27];
+    const required = seconds
+      ? [11, 13, 23, 27]
+      : back
+        ? [11, 13, 15, 23]
+        : squat
+          ? [11, 23, 25, 27]
+          : [11, 13, 15, 23, 27];
     const quality = (side) =>
       Math.min(
         ...required.map((j) => {
@@ -34,7 +36,13 @@ export function tracker(id) {
           return a && a.x >= 0 && a.y >= 0 ? (a.visibility ?? 1) : 0;
         }),
       );
-    let side = quality(0) >= quality(1) ? 0 : 1;
+    // Evite alternar o braço ou a perna de referência em cada quadro.
+    if (
+      quality(preferred) < 0.55 ||
+      quality(1 - preferred) > quality(preferred) + 0.18
+    )
+      preferred = 1 - preferred;
+    const side = preferred;
     if (quality(side) < 0.55) {
       previous = "";
       stable = 0;

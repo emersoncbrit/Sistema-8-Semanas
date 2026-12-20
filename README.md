@@ -1,4 +1,4 @@
-# Sistema 8 Semanas · V9
+# Sistema 8 Semanas · V10
 ## Vercel
 Importe a branch main na raiz do projeto com o preset Vite e Node 22.12 ou superior. O vercel.json define npm run build e a saída dist. A pasta docs é a cópia estática para GitHub Pages. Nenhum segredo é necessário na Vercel. Use apenas a chave publicável já incluída. No Supabase, configure Authentication → URL Configuration → Site URL com o endereço HTTPS definitivo para o retorno da confirmação de e-mail.
 
@@ -24,3 +24,7 @@ Para lembretes, entre na conta, abra Ajustes, defina o horário e toque em Ativa
 O projeto Supabase já recebeu push.sql e a função training-push. A função entrega a chave pública por GET. O POST de agendamento requer o token de serviço específico gerado no Vault. As chaves privadas não fazem parte do repositório. Para outro ambiente, adapte a URL em push.sql, use o projeto correto no config.js e publique a função com autenticação interna. Configure o endereço de confirmação de e-mail no Supabase Auth para o site definitivo.
 
 Para atualizar o Pages, execute npm run build e copie dist para docs antes do commit. Execute node pwa-test.mjs com dist servido em localhost:8077 para testar a interface offline e um evento push sintético.
+
+[Descrição do aplicativo e estimativa para oito semanas](DESCRICAO.md)
+
+V10 · Para testar a preservação dos dados entre versões, rode node update-test.mjs com o histórico Git completo e dist servido em localhost:8077. O teste usa um perfil temporário do Chromium.
