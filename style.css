@@ -981,7 +981,258 @@ nav {
     height: 19svh;
   }
 }
-.pwa{display:grid;width:100%;gap:10px}
-.pwa button{color:#8adfff;background:#38bdf80d;border:1px solid #38bdf85c}
-.pwa label{display:flex;align-items:center;justify-content:space-between}
-.pwa input{max-width:50%;margin:0}
+.pwa {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+.pwa button {
+  color: #8adfff;
+  background: #38bdf80d;
+  border: 1px solid #38bdf85c;
+}
+.pwa label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pwa input {
+  max-width: 50%;
+  margin: 0;
+}
+main:before {
+  background:
+    linear-gradient(#04081859, #05070fcc),
+    url("/citadel.svg") center/cover;
+}
+main:after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.75;
+  background:
+    linear-gradient(90deg, #59deff 3px, transparent 3px) left top/3px 25px,
+    linear-gradient(#59deff, #59deff) left top/26px 3px,
+    linear-gradient(#59deff, #59deff) right top/3px 25px,
+    linear-gradient(#59deff, #59deff) right top/26px 3px;
+  background-repeat: no-repeat;
+}
+.quest,
+.enemy,
+.medals > div,
+.modes button {
+  background: #060f24eb;
+  border: 1px solid #398be2;
+  box-shadow:
+    inset 0 0 18px #216dce2a,
+    0 0 10px #1980fa27;
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px
+  );
+}
+.quest {
+  padding: 0 14px;
+  margin: auto 0;
+}
+.quest header {
+  border-bottom: 1px solid #247cd2;
+}
+.quest > div,
+.modes,
+.enemy,
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quest > div {
+  min-height: clamp(60px, 9svh, 88px);
+  text-align: left;
+  border-bottom: 1px solid #458aea33;
+}
+.quest svg,
+.rank,
+.medals .won,
+.quest p {
+  color: #6bdcff;
+}
+.quest > div > div,
+.enemy > div {
+  flex: 1;
+  min-width: 0;
+}
+.quest progress,
+.enemy progress {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.modes button {
+  border-radius: 0;
+  padding: 0 15px;
+}
+.modes button[aria-pressed="true"] {
+  background: #13468b;
+}
+.lens {
+  position: relative;
+  overflow: hidden;
+  margin: auto;
+  background: #020610;
+  height: clamp(200px, 38svh, 490px);
+  border: 1px solid #38bdf8;
+}
+.lens video,
+.lens canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+.lens > div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #05070fdd;
+  padding: 5px;
+}
+.lens:after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  width: 5px;
+  background: #38bdf8;
+  height: var(--depth, 0%);
+  transition: height 0.12s;
+}
+.tools button {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.1;
+}
+.tools svg {
+  flex-shrink: 0;
+}
+.enemy {
+  padding: 4px 12px;
+  text-align: left;
+}
+.enemy svg {
+  width: 54px;
+  animation: impact 0.36s ease-out;
+}
+@keyframes impact {
+  35% {
+    transform: translateX(6px) scale(0.9);
+    filter: brightness(2.5);
+  }
+}
+.work:has(.lens),
+.work:has(.enemy) {
+  gap: 7px;
+}
+.work:has(.enemy) .motion {
+  height: 21svh;
+}
+.work:has(.enemy) .lens {
+  height: 32svh;
+}
+.work:has(.lens) strong {
+  font-size: 46px;
+}
+.medals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.medals > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.12;
+  padding: 9px 2px;
+  color: #b4c6de;
+  font-family: Rajdhani, sans-serif;
+}
+.medals svg {
+  flex-shrink: 0;
+}
+.medals .won {
+  background: #0c3465;
+}
+.progressPage:has(.medals) {
+  gap: 8px;
+}
+.progressPage .chart {
+  max-width: min(100vw, 390px);
+}
+.rank {
+  font-family: Rajdhani, sans-serif;
+  letter-spacing: 0.04em;
+}
+@media (max-height: 730px) {
+  .quest > div {
+    min-height: 54px;
+  }
+  .quest header {
+    min-height: 38px;
+  }
+  .work:has(.lens) .lens {
+    height: 26svh;
+    min-height: 140px;
+  }
+  .work:has(.enemy) .motion {
+    height: 16svh;
+  }
+  .enemy svg {
+    width: 39px;
+  }
+  .work:has(.enemy),
+  .work:has(.lens) {
+    gap: 3px;
+  }
+  .work:has(.enemy) header,
+  .work:has(.lens) header {
+    min-height: 28px;
+  }
+  .work:has(.enemy) .target input {
+    font-size: 42px;
+    min-height: 46px;
+  }
+  .work:has(.lens) strong {
+    font-size: 35px;
+  }
+}
+@media (max-height: 620px) {
+  .quest > div {
+    min-height: 45px;
+  }
+  .quest {
+    padding: 0 8px;
+  }
+  .quest > div {
+    gap: 6px;
+  }
+  .home:has(.quest) header {
+    min-height: 35px;
+  }
+  .home:has(.quest) {
+    gap: 4px;
+  }
+  .work:has(.enemy) .lens {
+    height: 24svh;
+  }
+}

@@ -1,4 +1,11 @@
-# Sistema 8 Semanas · V8
+# Sistema 8 Semanas · V9
+## Vercel
+Importe a branch main na raiz do projeto com o preset Vite e Node 22.12 ou superior. O vercel.json define npm run build e a saída dist. A pasta docs é a cópia estática para GitHub Pages. Nenhum segredo é necessário na Vercel. Use apenas a chave publicável já incluída. No Supabase, configure Authentication → URL Configuration → Site URL com o endereço HTTPS definitivo para o retorno da confirmação de e-mail.
+
+## Câmera e batalha
+Ative Modo batalha em Hoje. Toque em Começar treino e depois Usar câmera. Permita a câmera frontal no navegador, com o celular apoiado e o corpo inteiro visível de lado. Para o anjo reverso e o Superman, use ângulo elevado e mantenha braços e tronco visíveis. Use o modo manual se não houver posição segura para o aparelho. O processamento é local com o MediaPipe. O primeiro uso baixa o detector e o modelo (cerca de 15 MB). Não há gravação nem transmissão do vídeo. Use Ajustar manualmente para revisar e Feito para confirmar. A câmera desliga ao sair. Os pontos estimam os movimentos, não atestam técnica. O contador é limitado à meta da série. Cada repetição ou segundo de prancha reduz um ponto do inimigo. Em modo manual, a barra acompanha o valor digitado. O modo de batalha não modifica a meta. O radar inclui pernas e separa as flexões dos agachamentos, com escala de 300 para cada.
+
+Testes adicionais: node tracking-test.mjs para movimentos sintéticos e node camera-test.mjs para uma câmera simulada em Chromium com o build servido em localhost:8077. Após publicar, valide permissões e desempenho em celulares reais.
 React, Tailwind, Vite e Supabase Auth. Node 22.12 ou posterior. Use npm ci, npm run dev e npm run build. A compilação gera dist/index.html. Para testar, sirva dist em localhost:8077 e execute node test.mjs, node estados.mjs, node resize.mjs e node account-test.mjs com Chromium em /usr/bin/chromium. O último teste simula o servidor de autenticação.
 
 ## Contas
@@ -7,7 +14,7 @@ O cadastro usa confirmação por e-mail. Antes da publicação defina Site URL n
 Fotos e medidas permanecem no navegador, inclusive após sair. Evite dispositivos compartilhados. A exportação JSON inclui as fotos locais. Exporte antes de iniciar novo ciclo. O código usa apenas a chave publicável. schema.sql já foi aplicado ao projeto de São Paulo com políticas por proprietário. Nunca inclua senhas, chaves de serviço ou exportações pessoais no Git.
 
 ## Treino
-Quatro exercícios sem equipamentos. Os valores padrão dos testes opcionais são 6, 8, 10 e 15 segundos para o último. As metas são editáveis. Descanso preserva a sequência. Radar normalizado por 600 repetições combinadas de flexões e agachamentos, 300 de costas, 1800 segundos de prancha, 40 treinos e melhor sequência de 56 dias. Esses valores são apenas escalas visuais. Veja public/exercicios/README.md para mídia alternativa.
+Quatro exercícios sem equipamentos. Os valores padrão dos testes opcionais são 6, 8, 10 e 15 segundos para o último. As metas são editáveis. Descanso preserva a sequência. Radar normalizado por 300 flexões, 300 agachamentos, 300 de costas, 1800 segundos de prancha, 40 treinos e melhor sequência de 56 dias. Esses valores são apenas escalas visuais. Veja public/exercicios/README.md para mídia alternativa.
 
 ## V8 · Instalação e lembretes
 Para publicar, em Settings → Pages selecione Deploy from a branch → main → /docs → Save. Após a publicação, abra https://emersoncbrit.github.io/Sistema-8-Semanas/ em HTTPS. No iOS 16.4 ou superior, use Safari → Compartilhar → Adicionar à Tela de Início e abra pelo ícone. No Android, use o menu Instalar aplicativo do Chrome ou Ajustes no app. Após o primeiro acesso online, o service worker mantém uma cópia da interface offline. O login e a sincronização dependem de rede.

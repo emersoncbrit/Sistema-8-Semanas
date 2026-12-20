@@ -12,3 +12,4 @@ Com servidor HTTP, coloque nesta pasta arquivos GIF, WebM ou MP4, nessa ordem de
 Substitua a extensão por .webm ou .mp4 para vídeo. Use material próprio. A demonstração é ilustrativa, a contagem é manual e o cronômetro mede o tempo decorrido.
 
 Os nomes barra.gif e paralelas.gif ficam reservados para versões com equipamento. O treino doméstico usa superman.gif e agachamento.gif nesses lugares. Não substitua esses movimentos por vídeos que exijam aparelhos.
+Recompile com npm run build após adicionar qualquer mídia. O índice de arquivos é gerado no build.

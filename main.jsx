@@ -18,6 +18,7 @@ import {
   Download,
   Plus,
 } from "lucide-react";
+import { Lens, Enemy, Quest, MedalShelf } from "./Arena";
 import Motion, { names, tips } from "./ExerciseAnimation";
 import { stats } from "./xp.mjs";
 import { hoje, dia, meta, pausa } from "./progressao.mjs";
@@ -228,18 +229,19 @@ function Progress({ p, s, w, set, go }) {
           ),
   );
   let axes = [
-    (s.total[0] + s.total[2]) / 600,
+    s.total[0] / 300,
     s.total[1] / 300,
     s.total[3] / 1800,
     s.xp / 4800,
     s.best / 56,
+    s.total[2] / 300,
   ];
   let points = (f) =>
     axes
       .map((a, i) =>
         [
-          180 + Math.sin(i * 1.257) * f(a),
-          121 - Math.cos(i * 1.257) * f(a),
+          180 + Math.sin(i * (Math.PI / 3)) * f(a),
+          121 - Math.cos(i * (Math.PI / 3)) * f(a),
         ].join(","),
       )
       .join(" ");
@@ -260,7 +262,10 @@ function Progress({ p, s, w, set, go }) {
   return (
     <>
       <header>
-        <h1>Progresso</h1>Rank {s.rank}
+        <h1>Progresso</h1>
+        <b className="rank">
+          NV {s.level} · Rank {s.rank}
+        </b>
       </header>
       <select
         aria-label="Gráfico"
@@ -293,19 +298,24 @@ function Progress({ p, s, w, set, go }) {
             fill="var(--blue)"
             fillOpacity=".25"
           />
-          {["Força", "Costas", "Core", "Resistência", "Constância"].map(
-            (x, i) => (
-              <text
-                key={x}
-                x={[180, 308, 246, 104, 57][i]}
-                y={[30, 101, 215, 215, 90][i]}
-                fill="currentColor"
-                textAnchor="middle"
-              >
-                {x}
-              </text>
-            ),
-          )}
+          {[
+            "Força",
+            "Costas",
+            "Core",
+            "Resistência",
+            "Constância",
+            "Pernas",
+          ].map((x, i) => (
+            <text
+              key={x}
+              x={[180, 300, 297, 180, 58, 58][i]}
+              y={[30, 86, 167, 224, 167, 86][i]}
+              fill="currentColor"
+              textAnchor="middle"
+            >
+              {x}
+            </text>
+          ))}
         </svg>
       ) : values.some(Boolean) ? (
         <div className="bars">
@@ -345,9 +355,9 @@ function Progress({ p, s, w, set, go }) {
         <p>
           {s.xp / 120} {s.xp === 120 ? "treino" : "treinos"} · {s.reps}{" "}
           repetições · {s.total[3]} s<br />
-          {awards.length > 0 && <small>{awards.join(" · ")}</small>}
         </p>
       )}
+      {idx < 0 && <MedalShelf awards={awards} s={s} />}
       <Action onClick={() => go(0)}>Voltar para Hoje</Action>
     </>
   );
@@ -492,6 +502,8 @@ function App({ account, leave }) {
     [error, E] = use(false),
     [clock, N] = use(Date.now()),
     [help, H] = use(false),
+    [camera, Cam] = use(false),
+    [hits, Hit] = use(0),
     [message, M] = use("");
   let setup = p.start == null || p.retest === true,
     n = setup ? 0 : Math.max(0, hoje() - p.start),
@@ -542,6 +554,8 @@ function App({ account, leave }) {
     return () => navigator.serviceWorker?.removeEventListener("message", open);
   }, []);
   function go(t) {
+    Cam(false);
+    Hit(0);
     H(false);
 
     T(t);
@@ -583,8 +597,10 @@ function App({ account, leave }) {
     }
   }, [message]);
   function finish() {
+    Cam(false);
+    Hit(0);
     const amount =
-      Number(value) ||
+      (camera ? hits : Number(value)) ||
       (log.since ? Math.min(log.duration || goal, elapsed) : goal);
     if (!amount) return;
     const last = i === 3 && log.sets[i].length === 2;
@@ -720,20 +736,20 @@ function App({ account, leave }) {
           </>
         ) : (
           <>
-            <div className="preview">
-              <small>
+            <Quest {...{ p, n, log, names, meta }} />
+            <div className="modes">
+              <p>
                 {pausa(w)
-                  ? "SEMANA DE RESTAURAÇÃO"
-                  : log.started
-                    ? "PRÓXIMO EXERCÍCIO"
-                    : "MISSÃO DIÁRIA"}
-              </small>
-              <h1>{names[id]}</h1>
-              <Motion id={id} key={id} />
+                  ? "Semana de Restauração"
+                  : log.sets.flat().length + " de 12 séries"}
+              </p>
+              <button
+                aria-pressed={!!log.battle}
+                onClick={() => update({ battle: !log.battle })}
+              >
+                {log.battle ? "✓ Batalha" : "Modo batalha"}
+              </button>
             </div>
-            <p>
-              {log.sets.flat().length} de 12 séries · Pausas de {p.seconds} s
-            </p>
             <Action
               onClick={() => {
                 update({ started: true });
@@ -799,12 +815,33 @@ function App({ account, leave }) {
           <button
             aria-label="Dicas de técnica"
             aria-expanded={help}
-            onClick={() => H(!help)}
+            onClick={() => {
+              if (camera) {
+                update({ draft: hits ? String(hits) : "" });
+                Cam(false);
+              }
+              H(!help);
+            }}
           >
             {help ? "×" : "?"}
           </button>
         </div>
-        {help ? (
+        {log.battle && (
+          <Enemy
+            i={i}
+            n={n}
+            goal={goal}
+            hits={camera ? hits : log.since ? elapsed : Number(value) || 0}
+          />
+        )}
+        {camera ? (
+          <Lens
+            key={id}
+            id={id}
+            stop={() => Cam(false)}
+            add={(inc) => Hit((x) => Math.min(goal, x + inc))}
+          />
+        ) : help ? (
           <div>
             {tips[id].split("|").map((t) => (
               <p key={t}>{t}</p>
@@ -815,7 +852,12 @@ function App({ account, leave }) {
         )}
         <div className="target">
           <p>Série {log.sets[i].length + 1} de 3</p>
-          {log.since ? (
+          {camera ? (
+            <strong aria-live="polite">
+              {hits} / {goal}
+              {i === 3 ? " s" : ""}
+            </strong>
+          ) : log.since ? (
             <strong>{Math.max(0, (log.duration || goal) - elapsed)} s</strong>
           ) : (
             <label>
@@ -835,23 +877,42 @@ function App({ account, leave }) {
               <Pencil className="inline" size={16} />
             </label>
           )}
-          {i === 3 && !log.since && (
-            <button
-              onClick={() => {
-                update({
-                  draft: "",
-                  since: Date.now(),
-                  duration: +value || goal,
-                });
-              }}
-            >
-              <Timer />
-              Iniciar cronômetro
-            </button>
-          )}
+          <div className="tools">
+            {!log.since && (
+              <button
+                onClick={() => {
+                  H(false);
+                  if (camera) update({ draft: hits ? String(hits) : "" });
+                  else Hit(Math.min(goal, Number(value) || 0));
+                  Cam(!camera);
+                }}
+              >
+                <Camera />
+                {camera ? "Ajustar manualmente" : "Usar câmera"}
+              </button>
+            )}
+            {i === 3 && !log.since && !camera && (
+              <button
+                onClick={() => {
+                  update({
+                    draft: "",
+                    since: Date.now(),
+                    duration: +value || goal,
+                  });
+                }}
+              >
+                <Timer />
+                Iniciar cronômetro
+              </button>
+            )}
+          </div>
         </div>
         <Action
-          disabled={(!!log.since && !elapsed) || (value !== "" && !+value)}
+          disabled={
+            camera
+              ? !hits
+              : (!!log.since && !elapsed) || (value !== "" && !+value)
+          }
           onClick={finish}
         >
           <Check /> FEITO

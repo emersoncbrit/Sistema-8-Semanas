@@ -1,11 +1,12 @@
 const root = self.registration.scope;
-const cacheName = "s8-" + root + "-v8";
+const cacheName = "s8-" + root + "-v9.1";
 const paths = [
   "./",
   "manifest.webmanifest",
   "icon-192.png",
   "icon-512.png",
   "icon-180.png",
+  "citadel.svg",
 ].map((x) => new URL(x, root).href);
 self.addEventListener("install", (e) =>
   e.waitUntil(
@@ -31,11 +32,16 @@ self.addEventListener("fetch", (e) => {
   const nav =
     r.mode === "navigate" &&
     [root, root + "index.html"].includes(r.url.split("?")[0]);
-  if (!nav && !paths.includes(r.url)) return;
+  const pose = r.url.startsWith(root + "pose/");
+  if (!pose && !nav && !paths.includes(r.url)) return;
   e.respondWith(
     (async () => {
       const c = await caches.open(cacheName),
         key = nav ? root : r.url;
+      if (pose) {
+        const saved = await c.match(key);
+        if (saved) return saved;
+      }
       try {
         const resp = await fetch(r);
         if (resp.ok) await c.put(key, resp.clone());

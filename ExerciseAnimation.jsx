@@ -33,7 +33,10 @@ export default function ExerciseAnimation({ id }) {
     let a = setInterval(() => T((v) => v + 0.12), 50);
     return () => clearInterval(a);
   }, []);
-  let url = "./exercicios/" + ids[id] + "." + ["gif", "webm", "mp4"][ext],
+  let media = ["gif", "webm", "mp4"]
+      .map((x) => ids[id] + "." + x)
+      .filter((x) => __EXERCISES__.includes(x)),
+    url = "./exercicios/" + media[ext],
     q = (1 - Math.cos(t)) / 2;
   let s,
     h,
@@ -158,8 +161,8 @@ export default function ExerciseAnimation({ id }) {
   ];
   return (
     <section className="motion">
-      {ext < 3 && location.protocol !== "file:" ? (
-        ext === 0 ? (
+      {ext < media.length && location.protocol !== "file:" ? (
+        url.endsWith(".gif") ? (
           <img src={url} onError={() => E(1)} />
         ) : (
           <video
