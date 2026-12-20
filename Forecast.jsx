@@ -3,20 +3,23 @@ import { meta, dia } from "./progressao.mjs";
 import { names } from "./ExerciseAnimation";
 
 // A projeção inicial permanece fixa para permitir comparação com os registros.
-export function Forecast({ p }) {
+export function Forecast({ p, estimateOnly = false }) {
+  const final = !estimateOnly && p.tests[8];
+  const adjusted = !final && p.quiz?.adjusted;
+  const reference = adjusted || p.tests[0];
   const plan = {
     ...p,
     logs: {},
-    tests: { 0: p.tests[0] },
+    tests: { 0: reference },
     rest: p.quiz?.rest || p.rest,
   };
   const days = Array.from({ length: 56 }, (_, j) => j).filter(
     (j) => !plan.rest.includes(dia(plan.start + j)),
   );
-  const final = p.tests[8];
+
   return (
     <section className="forecast">
-      <h1>{final ? "Reavaliação" : "Seu plano de 8 semanas"}</h1>
+      <h1>{final ? "Reavaliação" : adjusted ? "Estimativa ajustada" : "Seu plano de 8 semanas"}</h1>
       <p>
         {final
           ? "Teste inicial → teste final"
@@ -43,12 +46,12 @@ export function Forecast({ p }) {
             </span>
             <div>
               {!final &&
-                (p.quiz?.provided?.[i] === false
+                (adjusted ? "Ajuste" : p.quiz?.provided?.[i] === false
                   ? "Padrão"
                   : p.quiz
                     ? "Quiz"
                     : "Referência")}
-              {!final && " · " + p.tests[0][i] + " " + unit + " · "}Ciclo
+              {!final && " · " + reference[i] + " " + unit + " · "}Ciclo
               previsto · {total.toLocaleString("pt-BR")} {unit}
             </div>
           </article>

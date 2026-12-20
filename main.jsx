@@ -89,6 +89,29 @@ function Days({ p, set }) {
     </div>
   );
 }
+function EditQuiz({ p, set, show }) {
+  const [values, change] = use(() => (p.quiz?.adjusted || p.tests[0]).map(String));
+  return <>
+    <section className="forecast quizEdit">
+      <h1>Ajustar quiz</h1>
+      <p>Os valores atualizam só a estimativa. Seu treino e seus testes ficam iguais.</p>
+      {p.ids.map((id, i) => (
+        <label key={id}>
+          {names[id]} ({i === 3 ? "s" : "rep."})
+          <input inputMode="numeric" value={values[i]} onChange={e => {
+            const value = e.target.value;
+            if (!/^([1-9]\d{0,2})?$/.test(value)) return;
+            const next = values.map((v,j) => j === i ? value : v);
+            change(next);
+            if (next.every(Boolean)) set({ quiz: { ...p.quiz, adjusted: next.map(Number) } });
+          }} />
+        </label>
+      ))}
+      {!values.every(Boolean) && <p>Preencha os quatro campos com valores de 1 a 999.</p>}
+    </section>
+    <Action disabled={!values.every(Boolean)} onClick={() => show("estimate")}>Ver estimativa</Action>
+  </>;
+}
 function Setup({ p, set, notify, show }) {
   let step = p.step,
     j = step - 1,
@@ -972,7 +995,7 @@ function App({ account, leave }) {
   return (
     <>
       <main
-        key={[tab, p.step, n, tab === 4 ? log.sets.flat().length : 0].join("-")}
+        key={[tab, forecast, p.step, n, tab === 4 ? log.sets.flat().length : 0].join("-")}
         className={
           setup
             ? p.step
@@ -988,6 +1011,14 @@ function App({ account, leave }) {
         {message && tab === 0 && !setup && <div role="status">{message}</div>}
         {setup ? (
           <Setup {...{ p, set, notify: M, show }} />
+        ) : tab === 1 && forecast === "edit" ? (
+          <EditQuiz {...{ p, set, show }} />
+        ) : tab === 1 && forecast === "estimate" ? (
+          <>
+            <Forecast p={p} estimateOnly />
+            <button onClick={() => show("edit")}>Ajustar quiz</button>
+            <Action onClick={() => show(false)}>Voltar aos ajustes</Action>
+          </>
         ) : tab === 0 && forecast ? (
           <>
             <Forecast p={p} />
@@ -1029,6 +1060,7 @@ function App({ account, leave }) {
                 {account.id ? "Sair da conta" : "Entrar"}
               </button>
             </header>
+            <button onClick={() => show("edit")}>Ajustar quiz</button>
             <Sound />
             <Pwa db={db} id={account.id} enter={leave} />
             <div className="daysLabel">

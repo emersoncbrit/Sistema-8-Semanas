@@ -65,6 +65,20 @@ try {
     await tap(x);
     await shot(x);
   }
+  const read = () => p.evaluate(() => JSON.parse(localStorage["sistema8-casa-v3"]));
+  const before = await read();
+  await tap("Ajustar quiz");
+  await p.locator(".quizEdit input").first().fill("20");
+  await tap("Ver estimativa");
+  await p.getByText("Estimativa ajustada").waitFor();
+  assert.match(await p.locator(".forecast").innerText(), /Ajuste · 20 rep/);
+  await p.reload();
+  await tap("Ajustes");
+  await tap("Ajustar quiz");
+  assert.equal(await p.locator(".quizEdit input").first().inputValue(), "20");
+  assert.deepEqual((await read()).logs, before.logs);
+  assert.deepEqual((await read()).tests, before.tests);
+  await tap("Ajustes");
   await tap("Refazer teste");
   await tap("Voltar");
   await p.reload();
