@@ -1,0 +1,977 @@
+import React, { useState as use, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  CalendarDays,
+  House,
+  ChartNoAxesColumn,
+  Camera,
+  Settings,
+  Play,
+  Check,
+  ArrowRight,
+  ArrowLeft,
+  Timer,
+  Flame,
+  Pencil,
+  ShieldCheck,
+  CheckCircle2,
+  Download,
+  Plus,
+} from "lucide-react";
+import Motion, { names, tips } from "./ExerciseAnimation";
+import { stats } from "./xp.mjs";
+import { hoje, dia, meta, pausa } from "./progressao.mjs";
+import "./style.css";
+import Pwa from "./Pwa";
+import Account, { db, upload } from "./Account";
+const days = [
+    "Domingo",
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
+    "Sábado",
+  ],
+  tabs = ["Hoje", "Progresso", "Fotos", "Ajustes"],
+  range = (n) => Array.from({ length: n }, (_, i) => i),
+  defaults = [6, 8, 10, 15],
+  fresh = () => ({
+    step: 0,
+    rest: [3, 0],
+    seconds: 75,
+    ids: [0, 1, 2, 3],
+    logs: {},
+    measures: {},
+    photos: {},
+    tests: {},
+    answers: [],
+  });
+function load(key) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    return stored?.retest
+      ? { ...stored, retest: false, step: null }
+      : stored || fresh();
+  } catch {
+    return fresh();
+  }
+}
+function Action({ children, onClick, disabled }) {
+  return (
+    <button className="primary" disabled={disabled} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+function Days({ p, set }) {
+  return (
+    <div className="pair">
+      {p.rest.map((v, i) => (
+        <select
+          key={i}
+          aria-label={"Descanso " + (i + 1)}
+          value={v}
+          onChange={(e) =>
+            set({ rest: p.rest.map((a, j) => (i === j ? +e.target.value : a)) })
+          }
+        >
+          {days.map((d, k) => (
+            <option key={k} disabled={p.rest[1 - i] === k} value={k}>
+              {d}
+            </option>
+          ))}
+        </select>
+      ))}
+    </div>
+  );
+}
+function Setup({ p, set, notify }) {
+  let step = p.step,
+    j = step - 1,
+    id = p.ids[j],
+    answers = p.answers || [],
+    options = [[0], [1, 4], [2, 5], [3, 6]][j];
+  function finish(a) {
+    if (p.retest) {
+      if (
+        a.some(
+          (x, i) => +x > Math.max(...Object.values(p.tests).map((t) => t[i])),
+        )
+      )
+        notify("NOVO RECORDE!");
+      let week = Math.min(8, Math.floor((hoje() - p.start) / 7) + 1);
+      set({
+        step: null,
+        retest: false,
+        tests: { ...p.tests, [week]: defaults.map((v, i) => +a[i] || v) },
+        answers: [],
+      });
+      return;
+    }
+    set({
+      step: null,
+      start: hoje(),
+      tests: { 0: defaults.map((v, i) => +a[i] || v) },
+      answers: [],
+    });
+  }
+  function next(skip) {
+    let a = [...answers];
+    if (skip) a[j] = "";
+    if (step === 4) finish(a);
+    else set({ step: step + 1, answers: a });
+  }
+  return (
+    <>
+      <header>
+        {step > 0 && (
+          <button
+            aria-label="Voltar"
+            onClick={() =>
+              set(p.retest ? { retest: false, step: null } : { step: step - 1 })
+            }
+          >
+            <ArrowLeft />
+          </button>
+        )}
+        <progress max="5" value={step + 1} />
+        {step + 1} de 5
+      </header>
+      {!step ? (
+        <>
+          <div className="welcome">
+            <CalendarDays size={44} />
+            <small>SISTEMA / 8 SEMANAS</small>
+            <h1>Quais são seus dois dias de descanso?</h1>
+            <p>Treine em casa nos outros cinco dias.</p>
+          </div>
+          <Days {...{ p, set }} />
+          <p className="hint">Mude os dias em Ajustes. Pare se sentir dor.</p>
+        </>
+      ) : (
+        <>
+          <div>
+            <small>TESTE OPCIONAL</small>
+            {p.retest || options.length === 1 ? (
+              <h1>{names[id]}</h1>
+            ) : (
+              <select
+                aria-label="Escolher variação"
+                value={id}
+                onChange={(e) => {
+                  let a = [...answers];
+                  a[j] = "";
+                  set({
+                    answers: a,
+                    ids: p.ids.map((x, i) => (i === j ? +e.target.value : x)),
+                  });
+                }}
+              >
+                {options.map((x) => (
+                  <option key={x} value={x}>
+                    {names[x]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <Motion key={id} id={id} />
+          <label>
+            {j === 3
+              ? "Quantos segundos você mantém com boa técnica?"
+              : "Quantas repetições confortáveis você faz?"}
+            <input
+              inputMode="numeric"
+              placeholder={"Padrão · " + defaults[j]}
+              value={answers[j] || ""}
+              onChange={(e) => {
+                let a = [...answers];
+                a[j] = e.target.value.replace(/\D/g, "").slice(0, 3);
+                set({ answers: a });
+              }}
+            />
+          </label>
+        </>
+      )}
+      <footer>
+        <button onClick={() => (step ? next(true) : finish([]))}>
+          {step ? "Pular (usar valor padrão)" : "Pular testes e usar padrões"}
+        </button>
+        <Action onClick={() => next(false)}>
+          Próximo <ArrowRight />
+        </Action>
+      </footer>
+    </>
+  );
+}
+function Progress({ p, s, w, set, go }) {
+  let [metric, M] = use("Atributos"),
+    items = [
+      "Atributos",
+      ...p.ids.map((i) => names[i]),
+      "Peso (kg)",
+      "Cintura (cm)",
+      "Treinos por semana",
+    ],
+    idx = items.indexOf(metric) - 1;
+  let values = range(8).map((k) =>
+    idx === 6
+      ? range(7).filter((j) => p.logs[7 * k + j]?.done).length
+      : idx >= 4
+        ? Number(String(p.measures[k]?.[idx - 4] || 0).replace(",", ".")) || 0
+        : range(7).reduce(
+            (x, d) =>
+              x +
+              (p.logs[k * 7 + d]?.sets[idx]?.reduce((a, b) => a + b, 0) || 0),
+            0,
+          ),
+  );
+  let axes = [
+    (s.total[0] + s.total[2]) / 600,
+    s.total[1] / 300,
+    s.total[3] / 1800,
+    s.xp / 4800,
+    s.best / 56,
+  ];
+  let points = (f) =>
+    axes
+      .map((a, i) =>
+        [
+          180 + Math.sin(i * 1.257) * f(a),
+          121 - Math.cos(i * 1.257) * f(a),
+        ].join(","),
+      )
+      .join(" ");
+  let awards = [
+    "Primeira Missão",
+    "7 Dias Seguidos",
+    "Semana Perfeita",
+    "Novo Máximo",
+  ].filter(
+    (_, i) =>
+      [
+        s.xp,
+        s.best >= 7,
+        s.perfect,
+        Object.values(p.tests).some((a) => a.some((x, k) => x > p.tests[0][k])),
+      ][i],
+  );
+  return (
+    <>
+      <header>
+        <h1>Progresso</h1>Rank {s.rank}
+      </header>
+      <select
+        aria-label="Gráfico"
+        value={metric}
+        onChange={(e) => M(e.target.value)}
+      >
+        {items.map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+      {idx < 0 ? (
+        <svg
+          aria-label="Radar de atributos"
+          role="img"
+          className="chart"
+          viewBox="0 0 360 245"
+        >
+          {[25, 50, 75].map((r) => (
+            <polygon
+              key={r}
+              points={points(() => r)}
+              stroke="currentColor"
+              opacity=".35"
+              fill="none"
+            />
+          ))}
+          <polygon
+            points={points((a) => 75 * Math.min(a, 1))}
+            stroke="var(--blue)"
+            fill="var(--blue)"
+            fillOpacity=".25"
+          />
+          {["Força", "Costas", "Core", "Resistência", "Constância"].map(
+            (x, i) => (
+              <text
+                key={x}
+                x={[180, 308, 246, 104, 57][i]}
+                y={[30, 101, 215, 215, 90][i]}
+                fill="currentColor"
+                textAnchor="middle"
+              >
+                {x}
+              </text>
+            ),
+          )}
+        </svg>
+      ) : values.some(Boolean) ? (
+        <div className="bars">
+          {values.map((v, i) => (
+            <div key={i} className={i === w ? "current" : ""}>
+              {v || (i <= w ? "0" : "–")}
+              <i
+                style={{
+                  height:
+                    2 + (110 * v) / Math.max(idx === 6 ? 5 : 1, ...values),
+                }}
+              />
+              S{i + 1}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p>Seu primeiro registro aparecerá aqui.</p>
+      )}
+      {idx >= 4 && idx < 6 ? (
+        <label>
+          Semana {w + 1} · {metric}
+          <input
+            inputMode="decimal"
+            placeholder="Registrar medida"
+            value={p.measures[w]?.[idx - 4] ?? ""}
+            onChange={(e) => {
+              let a = [...(p.measures[w] || [])];
+              if (/^\d{0,3}([.,]\d{0,2})?$/.test(e.target.value)) {
+                a[idx - 4] = e.target.value;
+                set({ measures: { ...p.measures, [w]: a } });
+              }
+            }}
+          />
+        </label>
+      ) : (
+        <p>
+          {s.xp / 120} {s.xp === 120 ? "treino" : "treinos"} · {s.reps}{" "}
+          repetições · {s.total[3]} s<br />
+          {awards.length > 0 && <small>{awards.join(" · ")}</small>}
+        </p>
+      )}
+      <Action onClick={() => go(0)}>Voltar para Hoje</Action>
+    </>
+  );
+}
+function Photos({ p, set, n }) {
+  let current = Math.min(8, Math.floor((n + 1) / 14) * 2),
+    [pair, B] = use([0, current || 2]),
+    ref = useRef(),
+    [target, H] = use(current),
+    [err, E] = use("");
+  async function add(file) {
+    if (!file) return;
+    try {
+      let img = await createImageBitmap(file),
+        c = document.createElement("canvas"),
+        r = Math.min(1, 800 / Math.max(img.width, img.height));
+      c.width = img.width * r;
+      c.height = img.height * r;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      set({
+        photos: { ...p.photos, [target]: c.toDataURL("image/jpeg", 0.7) },
+      });
+      B(target ? [0, target] : [0, 2]);
+      E("");
+    } catch {
+      E("Escolha outra imagem.");
+    }
+    ref.current.value = "";
+  }
+  let options = [0, 2, 4, 6, 8].map((v) => (
+    <option value={v} key={v}>
+      {v ? "Semana " + v : "Início"}
+    </option>
+  ));
+  return (
+    <>
+      <header>
+        <h1>Fotos</h1>
+      </header>
+      <p>{err || "Fotos opcionais, salvas só neste navegador."}</p>
+      {Object.values(p.photos).some(Boolean) ? (
+        <div className="pair">
+          {pair.map((v, i) => (
+            <div key={i}>
+              <select
+                aria-label={i ? "Depois" : "Antes"}
+                value={v}
+                onChange={(e) =>
+                  B(pair.map((x, j) => (i === j ? +e.target.value : x)))
+                }
+              >
+                {options}
+              </select>
+              {p.photos[v] ? (
+                <>
+                  <img src={p.photos[v]} alt={"Registro " + v} />
+                  <button
+                    onClick={() => {
+                      if (confirm("Excluir esta foto?"))
+                        set({ photos: { ...p.photos, [v]: undefined } });
+                    }}
+                  >
+                    Excluir
+                  </button>
+                </>
+              ) : (
+                <p>Sem foto</p>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="empty">
+          <Camera size={48} />
+          Nenhuma foto ainda.
+        </div>
+      )}
+      <label>
+        Registrar em
+        <select value={target} onChange={(e) => H(+e.target.value)}>
+          {options}
+        </select>
+      </label>
+      <input
+        hidden
+        ref={ref}
+        type="file"
+        accept="image/*"
+        onChange={(e) => add(e.target.files[0])}
+      />
+      <Action
+        onClick={() => {
+          if (!p.photos[target] || confirm("Substituir a foto?"))
+            ref.current.click();
+        }}
+      >
+        <Plus />
+        Adicionar foto
+      </Action>
+    </>
+  );
+}
+function Count({ value }) {
+  const [v, X] = use(0);
+  useEffect(() => {
+    let start = performance.now(),
+      t = setInterval(() => {
+        let f = Math.min(1, (performance.now() - start) / 500);
+        X(Math.ceil(value * f));
+        if (f === 1) clearInterval(t);
+      }, 20);
+    return () => clearInterval(t);
+  }, [value]);
+  return v;
+}
+function Burst({ level, week }) {
+  return (
+    <aside className="burst" role="status">
+      [MISSÃO CONCLUÍDA] +120 XP
+      {level ? " · Nível acima!" : week ? " · Semana concluída!" : ""}
+      {(level || week) &&
+        range(26).map((j) => (
+          <i
+            key={j}
+            style={{
+              left: ((j * 37) % 99) + "%",
+              animationDelay: (j % 6) * 0.09 + "s",
+              borderRadius: week ? 0 : "50%",
+            }}
+          />
+        ))}
+    </aside>
+  );
+}
+function App({ account, leave }) {
+  const key = account.key;
+  const [sync, Y] = use(false);
+  const pending = useRef(0);
+
+  let [p, P] = use(() => account.initial || load(key)),
+    [tab, T] = use(0),
+    [error, E] = use(false),
+    [clock, N] = use(Date.now()),
+    [help, H] = use(false),
+    [message, M] = use("");
+  let setup = p.start == null || p.retest === true,
+    n = setup ? 0 : Math.max(0, hoje() - p.start),
+    w = Math.min(7, Math.floor(n / 7)),
+    log = p.logs[n] || {
+      sets: [[], [], [], []],
+      rate: {},
+      rest: p.rest.includes(dia(p.start + n)),
+    },
+    value = log.draft || "",
+    s = stats(p, n),
+    i = log.sets.findIndex((a) => a.length < 3),
+    id = p.ids[i],
+    goal = i < 0 || setup || n >= 56 ? 0 : meta(p, n, i),
+    left = Math.max(0, Math.ceil(((log.until || 0) - clock) / 1000)),
+    elapsed = log.since
+      ? Math.max(0, Math.floor((clock - log.since) / 1000))
+      : 0;
+  function set(data) {
+    const v = { ...p, ...data, pending: !!account.id };
+    if (account.id && (v.start != null || p.start != null)) {
+      const rev = ++pending.current;
+      upload(account.id, v).then((ok) => {
+        if (rev !== pending.current) return;
+        Y(!ok);
+        if (ok)
+          try {
+            localStorage.setItem(key, JSON.stringify({ ...v, pending: false }));
+          } catch {}
+      });
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+      E(false);
+    } catch {
+      E(true);
+    }
+    P(v);
+  }
+  function update(data) {
+    set({ logs: { ...p.logs, [n]: { ...log, ...data } } });
+  }
+  useEffect(() => {
+    const open = (e) => {
+      if (e.data === "today") go(0);
+    };
+    navigator.serviceWorker?.addEventListener("message", open);
+    return () => navigator.serviceWorker?.removeEventListener("message", open);
+  }, []);
+  function go(t) {
+    H(false);
+
+    T(t);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    let a = setInterval(() => N(Date.now()), 200);
+    return () => clearInterval(a);
+  }, []);
+  useEffect(() => {
+    if (setup) return;
+    go(0);
+    if (!message && n < 56 && !log.done && !log.rest)
+      M("[SISTEMA] Missão diária disponível");
+    let logs = { ...p.logs };
+    for (let j = 0; j <= Math.min(55, n); j++)
+      if (!logs[j])
+        logs[j] = {
+          sets: [[], [], [], []],
+          rate: {},
+          rest: p.rest.includes(dia(p.start + j)),
+        };
+    if (
+      n > 0 &&
+      n < 56 &&
+      !logs[n - 1].done &&
+      !logs[n - 1].rest &&
+      !logs[n].rest &&
+      !logs[n].started
+    )
+      M("Sem problema, retome hoje");
+    if (i < 0 && !log.done && n < 56) logs[n] = { ...log, done: true };
+    set({ logs });
+  }, [n, setup]);
+  useEffect(() => {
+    if (message) {
+      let a = setTimeout(() => M(""), 3000);
+      return () => clearTimeout(a);
+    }
+  }, [message]);
+  function finish() {
+    const amount =
+      Number(value) ||
+      (log.since ? Math.min(log.duration || goal, elapsed) : goal);
+    if (!amount) return;
+    const last = i === 3 && log.sets[i].length === 2;
+    const sets = log.sets.map((a, k) => (i === k ? [...a, amount] : a));
+    update({
+      sets,
+      draft: "",
+      since: null,
+      until: last ? 0 : Date.now() + p.seconds * 1000,
+      done: last,
+      rate: {
+        ...log.rate,
+        [i]: amount < goal ? "Muito difícil" : log.rate[i] || "Ok",
+      },
+    });
+    H(false);
+
+    if (last) go(5);
+    navigator.vibrate?.(30);
+  }
+  function download() {
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(p)], { type: "application/json" }),
+    );
+    a.download = "treino.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  function reset() {
+    if (confirm("Reiniciar e apagar os dados deste ciclo, incluindo fotos?")) {
+      set(fresh());
+      go(0);
+    }
+  }
+  function today() {
+    let end = n >= 56 || (n === 55 && (log.done || log.rest));
+    return (
+      <>
+        <header>
+          <h1>Hoje</h1>
+          <small>Semana {w + 1} / 8</small>
+        </header>
+        <div className="level">
+          <b>
+            Nível <Count value={s.level} />
+          </b>
+          <progress aria-label="XP do nível" value={s.xp % 360} max="360" />
+          <span>
+            <Flame />
+            {s.seq} {s.seq === 1 ? "dia" : "dias"}
+          </span>
+        </div>
+        {end ? (
+          <>
+            <div className="summary">
+              <small>CHEFE FINAL</small>
+              <h1>Reavaliação</h1>
+              <p>
+                {s.xp / 120} missões · {s.reps} repetições
+              </p>
+              {range(2).map((j) => {
+                let values = Object.values(p.measures)
+                  .map((a) => a[j])
+                  .filter(Boolean);
+                return (
+                  <p key={j}>
+                    {j ? "Cintura (cm)" : "Peso (kg)"} ·{" "}
+                    {values.length > 1
+                      ? values[0] + " → " + values.at(-1)
+                      : values[0] || "Sem registro"}
+                  </p>
+                );
+              })}
+              {p.tests[8] && (
+                <p>
+                  Teste de repetições ·{" "}
+                  {p.tests[0].slice(0, 3).reduce((a, b) => a + b, 0)} →{" "}
+                  {p.tests[8].slice(0, 3).reduce((a, b) => a + b, 0)}
+                </p>
+              )}
+            </div>
+            <button onClick={() => set({ step: 1, retest: true, answers: [] })}>
+              Refazer teste
+            </button>
+            <Action
+              onClick={() => {
+                if (
+                  confirm(
+                    "Começar novo ciclo? Exporte o anterior em Ajustes para guardar o histórico.",
+                  )
+                )
+                  set({
+                    ...fresh(),
+                    rest: p.rest,
+                    seconds: p.seconds,
+                    photos: p.photos,
+                    tests: { 0: p.tests[8] || p.tests[0] },
+                    ids: p.ids,
+                    start: hoje(),
+                    step: null,
+                  });
+              }}
+            >
+              Iniciar novo ciclo
+            </Action>
+          </>
+        ) : log.rest || log.done ? (
+          <>
+            <div className="empty">
+              <ShieldCheck size={64} />
+              <h1>{log.rest ? "Zona Segura" : "Treino concluído"}</h1>
+              <p>
+                {log.rest
+                  ? "Dia de descanso. Caminhada leve opcional."
+                  : "Descanse até o próximo treino."}
+              </p>
+              {log.rest && (
+                <div className="habits">
+                  {["Dormi bem", "Mantive a hidratação"].map((x, j) => (
+                    <label key={x}>
+                      <input
+                        type="checkbox"
+                        checked={!!log[j]}
+                        onChange={(e) => update({ [j]: e.target.checked })}
+                      />
+                      {x}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="preview">
+              <small>
+                {pausa(w)
+                  ? "SEMANA DE RESTAURAÇÃO"
+                  : log.started
+                    ? "PRÓXIMO EXERCÍCIO"
+                    : "MISSÃO DIÁRIA"}
+              </small>
+              <h1>{names[id]}</h1>
+              <Motion id={id} key={id} />
+            </div>
+            <p>
+              {log.sets.flat().length} de 12 séries · Pausas de {p.seconds} s
+            </p>
+            <Action
+              onClick={() => {
+                update({ started: true });
+                M("");
+                go(4);
+              }}
+            >
+              <Play fill="currentColor" />
+              {log.started || log.sets.flat().length
+                ? "CONTINUAR"
+                : "COMEÇAR TREINO"}
+            </Action>
+          </>
+        )}
+      </>
+    );
+  }
+  function workout() {
+    if (left) {
+      let prev = log.sets[i].length ? i : i - 1;
+      return (
+        <>
+          <h1>Descanso</h1>
+          <strong role="timer">{left} s</strong>
+          <p>
+            A seguir · {names[id]}
+            <br />
+            Série {log.sets[i].length + 1} de 3
+          </p>
+          {prev >= 0 && !log.sets[i].length && (
+            <div>
+              <p>Como foi o exercício?</p>
+              <div className="row">
+                {["Fácil", "Ok", "Muito difícil"].map((x) => (
+                  <button
+                    key={x}
+                    aria-pressed={log.rate[prev] === x}
+                    onClick={() => update({ rate: { ...log.rate, [prev]: x } })}
+                  >
+                    {log.rate[prev] === x ? "✓ " : ""}
+                    {x}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Action onClick={() => update({ until: 0 })}>Pular</Action>
+        </>
+      );
+    }
+    return (
+      <>
+        <header>
+          Exercício {i + 1} de 4
+          <div className="dots">
+            {range(4).map((k) => (
+              <i key={k} className={k <= i ? "filled" : ""} />
+            ))}
+          </div>
+        </header>
+        <div className="title">
+          <h1>{names[id]}</h1>
+          <button
+            aria-label="Dicas de técnica"
+            aria-expanded={help}
+            onClick={() => H(!help)}
+          >
+            {help ? "×" : "?"}
+          </button>
+        </div>
+        {help ? (
+          <div>
+            {tips[id].split("|").map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </div>
+        ) : (
+          <Motion key={id} id={id} />
+        )}
+        <div className="target">
+          <p>Série {log.sets[i].length + 1} de 3</p>
+          {log.since ? (
+            <strong>{Math.max(0, (log.duration || goal) - elapsed)} s</strong>
+          ) : (
+            <label>
+              <input
+                aria-label="Quantidade realizada"
+                type="text"
+                inputMode="numeric"
+                placeholder={String(goal)}
+                value={value}
+                onChange={(e) =>
+                  update({
+                    draft: e.target.value.replace(/\D/g, "").slice(0, 3),
+                  })
+                }
+              />
+              {i === 3 ? "segundos" : "repetições"}{" "}
+              <Pencil className="inline" size={16} />
+            </label>
+          )}
+          {i === 3 && !log.since && (
+            <button
+              onClick={() => {
+                update({
+                  draft: "",
+                  since: Date.now(),
+                  duration: +value || goal,
+                });
+              }}
+            >
+              <Timer />
+              Iniciar cronômetro
+            </button>
+          )}
+        </div>
+        <Action
+          disabled={(!!log.since && !elapsed) || (value !== "" && !+value)}
+          onClick={finish}
+        >
+          <Check /> FEITO
+        </Action>
+      </>
+    );
+  }
+  return (
+    <>
+      <main
+        key={[tab, p.step, n, tab === 4 ? log.sets.flat().length : 0].join("-")}
+        className={
+          setup
+            ? p.step
+              ? "setup"
+              : "setup welcomePage"
+            : ["home", "options", "progressPage", "photos", "work", "reward"][
+                tab
+              ]
+        }
+      >
+        {sync && <p role="alert">Sincronização pendente. Dados locais.</p>}
+        {error && <p role="alert">Sem armazenamento. Exporte antes de sair.</p>}
+        {message && tab === 0 && !setup && <div role="status">{message}</div>}
+        {setup ? (
+          <Setup {...{ p, set, notify: M }} />
+        ) : tab === 0 ? (
+          today()
+        ) : tab === 4 && i >= 0 && n < 56 ? (
+          workout()
+        ) : tab === 5 ? (
+          <>
+            <Burst
+              level={s.xp % 360 === 0}
+              week={
+                range(6 - (n % 7)).every((k) =>
+                  p.rest.includes(dia(p.start + n + k + 1)),
+                ) || n === 55
+              }
+            />
+            <CheckCircle2 size={72} />
+            <h1>Missão concluída</h1>
+            <strong>
+              +<Count value={120} /> XP
+            </strong>
+            <p>
+              Sequência de {s.seq} {s.seq === 1 ? "dia" : "dias"}
+            </p>
+            <Action onClick={() => go(0)}>Fechar</Action>
+          </>
+        ) : tab === 2 ? (
+          <Progress {...{ p, s, w, set, go }} />
+        ) : tab === 3 ? (
+          <Photos {...{ p, n, set }} />
+        ) : tab === 1 ? (
+          <>
+            <header>
+              <h1>Ajustes</h1>
+              <button onClick={leave}>
+                {account.id ? "Sair da conta" : "Entrar"}
+              </button>
+            </header>
+            <Pwa db={db} id={account.id} enter={leave} />
+            <div className="daysLabel">
+              Descanso a partir de amanhã
+              <Days {...{ p, set }} />
+            </div>
+            <label>
+              Pausa entre séries
+              <select
+                value={p.seconds}
+                onChange={(e) => set({ seconds: +e.target.value })}
+              >
+                {[60, 75, 90].map((x) => (
+                  <option key={x} value={x}>
+                    {x} segundos
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="row">
+              <button
+                onClick={() => {
+                  set({ step: 1, retest: true, answers: [] });
+                  go(0);
+                }}
+              >
+                Refazer teste
+              </button>
+              <button onClick={reset}>Reiniciar ciclo</button>
+            </div>
+            <Action onClick={download}>
+              <Download />
+              Exportar dados
+            </Action>
+          </>
+        ) : (
+          today()
+        )}
+      </main>
+      {!setup && (
+        <nav>
+          {[House, ChartNoAxesColumn, Camera, Settings].map((Icon, j) => {
+            let t = [0, 2, 3, 1][j];
+            return (
+              <button
+                key={j}
+                aria-current={
+                  tab === t || (tab >= 4 && j === 0) ? "page" : undefined
+                }
+                onClick={() => go(t)}
+              >
+                <Icon />
+                {tabs[j]}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<Account App={App} />);
