@@ -45,8 +45,9 @@ export function Results({p,openPhotos}) {
         const actual = days.reduce((a,d)=>a+sum(d),0);
         const recent = done.slice(-5);
         const pace = recent.reduce((a,d)=>a+sum(d),0)/Math.max(1,recent.length*3);
+        const planned = remaining.reduce((a,d)=>a+(3-sets(d).length)*meta(p,d,i),0);
         const extra = remaining.reduce((a,d)=>a+(3-sets(d).length)*(pace || meta(p,d,i)),0);
-        return <div key={id}><b>{names[id]}</b><span>{volume(actual,i)}{remaining.length>0 && " → "+volume(Math.round(actual+extra),i)}</span></div>;
+        return <div key={id}><b>{names[id]}</b><span>{volume(actual,i)}{remaining.length>0 && " → "+volume(Math.round(actual+extra),i)}</span>{remaining.some(d=>p.levels?.[d]?.level) && <small>Seguindo as metas · {volume(actual+planned,i)}</small>}</div>;
       })}
       {remaining.length>0 && <p>Se completar as séries restantes {done.length===1 ? "no ritmo do primeiro treino." : done.length ? "no ritmo dos últimos "+Math.min(5,done.length)+" treinos." : "seguindo as metas do plano."}</p>}
     </section>

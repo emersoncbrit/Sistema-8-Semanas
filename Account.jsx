@@ -15,8 +15,8 @@ function read(k) {
   }
 }
 function cloudPlan(p) {
-  const { start, logs, seconds, tests, rest, ids, quiz } = p;
-  return { start, logs, seconds, tests, rest, ids, quiz };
+  const { start, logs, seconds, tests, rest, ids, quiz, levels } = p;
+  return { start, logs, seconds, tests, rest, ids, quiz, levels };
 }
 let queue = Promise.resolve();
 export function upload(id, p) {

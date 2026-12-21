@@ -1,3 +1,4 @@
+import Level from "./Level";
 import { usePrivateSync } from "./PrivateSync";
 import { Measures, History, metrics } from "./Measures";
 import { Forecast } from "./Forecast";
@@ -48,6 +49,7 @@ const days = [
     ids: [0, 1, 2, 3],
     logs: {},
     measures: {},
+    levels: {},
     checkpoints: {},
     photos: {},
     tests: {},
@@ -1010,6 +1012,8 @@ function App({ account, leave }) {
         {message && tab === 0 && !setup && <div role="status">{message}</div>}
         {setup ? (
           <Setup {...{ p, set, notify: M, show }} />
+        ) : tab === 1 && forecast === "level" ? (
+          <Level {...{p,n,set}} close={()=>show(false)} />
         ) : tab === 1 && forecast === "edit" ? (
           <EditQuiz week={w} {...{ p, set, show }} />
         ) : tab === 1 && forecast === "estimate" ? (
@@ -1062,6 +1066,7 @@ function App({ account, leave }) {
               </button>
             </header>
             <button onClick={() => show("edit")}>Ajustar quiz</button>
+            <button onClick={()=>show("level")}>Mudar nível do treino</button>
             {privateSync}
             <Sound />
             <Pwa db={db} id={account.id} enter={leave} />

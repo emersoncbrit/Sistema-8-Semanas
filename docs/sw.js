@@ -1,5 +1,5 @@
 const root = self.registration.scope;
-const cacheName = "s8-" + root + "-v17";
+const cacheName = "s8-" + root + "-v18";
 const paths = [
   "./",
   "manifest.webmanifest",

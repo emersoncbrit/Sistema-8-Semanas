@@ -27,5 +27,16 @@ export function meta(p, n, i) {
   for (let j = w * 7; j < n; j++)
     if (!(p.logs[j]?.rest ?? p.rest.includes(dia(p.start + j)))) ordem++;
   // Volume normal nos dois primeiros dias. Terceiro leve e finais intensos.
-  return Math.max(1, Math.round(base * ([1, 1, 0.85, 1.08, 1.08][ordem] || 1)));
+  const goal = Math.max(1, Math.round(base * ([1, 1, 0.85, 1.08, 1.08][ordem] || 1)));
+  const setting = p.levels?.[n];
+  if (!setting || (setting.target !== -1 && setting.target !== i)) return goal;
+  if (setting.level === -1) return Math.max(1, Math.floor(goal * 0.85));
+  if (setting.level !== 1 || pausa(w)) return goal;
+  for (let d=n-1; d>=0; d--) {
+    if (p.logs[d]?.rate?.[i]) {
+      if (p.logs[d].rate[i] === "Muito difícil") return goal;
+      break;
+    }
+  }
+  return goal + Math.min(i === 3 ? 3 : 1, Math.round(goal * 0.15));
 }

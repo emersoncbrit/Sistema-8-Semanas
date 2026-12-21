@@ -72,6 +72,17 @@ try {
   }
   const read = () => p.evaluate(() => JSON.parse(localStorage["sistema8-casa-v3"]));
   const before = await read();
+  await tap("Mudar nível do treino");
+  await p.getByLabel("Intensidade").selectOption("1");
+  await p.getByLabel("Aplicar a").selectOption("2");
+  await tap("Aplicar aos treinos restantes");
+  await p.reload();
+  await tap("Ajustes");
+  assert.deepEqual((await read()).logs,before.logs);
+  assert.equal((await read()).levels[0],undefined);
+  await tap("Mudar nível do treino");
+  assert.equal(await p.getByLabel("Aplicar a").inputValue(),"2");
+  await tap("Cancelar");
   await tap("Ajustar quiz");
   await p.locator(".quizEdit input").first().fill("20");
   await tap("Ver estimativa");
