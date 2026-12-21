@@ -60,11 +60,14 @@ try {
     if (j < 11) await tap("Pular");
   }
   await shot("fim");
+  await p.getByLabel("Técnica nas 12 séries").selectOption("all");
+  await p.getByLabel("Esforço e recuperação").selectOption("Moderado");
   await tap("Fechar");
   await tap("Progresso");
   await p.getByLabel("Gráfico").selectOption({label:"Quiz e estimativa"});
   await p.getByText("1 treino concluído · 39 disponíveis até o fim").waitFor();
-  await p.getByText("12 rep. → 480 rep.").first().waitFor();
+  await p.getByText("1 de 1 treinos avaliados com boa técnica nas 12 séries").waitFor();
+  assert.ok(!(await p.locator(".forecast").innerText()).includes("12 rep. → 480 rep."));
   await tap("Hoje");
   for (let x of ["Progresso", "Fotos", "Ajustes"]) {
     await tap(x);

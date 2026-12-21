@@ -1,3 +1,4 @@
+import { Feedback } from "./Indicators";
 import Level from "./Level";
 import { usePrivateSync } from "./PrivateSync";
 import { Measures, History, metrics } from "./Measures";
@@ -146,16 +147,12 @@ function Setup({ p, set, notify, show }) {
               ),
             }
           : p.tests,
-        quiz:
-          week === 8 && provided.some(Boolean)
-            ? {
-                ...p.quiz,
-                final: provided.map(
-                  (ok, i) =>
-                    ok || (!!p.tests[8] && p.quiz?.final?.[i] !== false),
-                ),
-              }
-            : p.quiz,
+        quiz: provided.some(Boolean) ? {
+          ...p.quiz,
+          variants: {...p.quiz?.variants,[week]:p.ids},
+          tested: {...p.quiz?.tested, [week]:provided.map((v,i)=>v || !!p.quiz?.tested?.[week]?.[i])},
+          ...(week===8 ? {final:provided.map((v,i)=>v || !!p.quiz?.final?.[i])} : {}),
+        } : p.quiz,
         answers: [],
       });
       if (week === 8 && provided.some(Boolean)) show(true);
@@ -164,7 +161,7 @@ function Setup({ p, set, notify, show }) {
     set({
       step: null,
       start: hoje(),
-      quiz: { provided, rest: p.rest },
+      quiz: { provided, rest: p.rest, variants: {0:p.ids} },
       tests: { 0: defaults.map((v, i) => +a[i] || v) },
       answers: [],
     });
@@ -764,6 +761,7 @@ function App({ account, leave }) {
                     seconds: p.seconds,
                     photos: p.photos,
                     quiz: {
+                      variants: {0:p.ids},
                       provided: p.quiz?.final || p.quiz?.provided,
                       rest: p.rest,
                     },
@@ -787,6 +785,7 @@ function App({ account, leave }) {
                   ? "Dia de descanso. Caminhada leve opcional."
                   : "Descanse até o próximo treino."}
               </p>
+              {log.done && <Feedback {...{log,update}} />}
               {log.rest && (
                 <div className="habits">
                   {["Dormi bem", "Mantive a hidratação"].map((x, j) => (
@@ -1049,6 +1048,7 @@ function App({ account, leave }) {
             <p>
               Sequência de {s.seq} {s.seq === 1 ? "dia" : "dias"}
             </p>
+            <Feedback {...{log,update}} />
             <Action onClick={() => go(0)}>Fechar</Action>
           </>
         ) : tab === 2 ? (

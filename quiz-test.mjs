@@ -55,6 +55,11 @@ try {
     assert.ok(stats[1].includes("71,2 kg"));
     await page.getByLabel("Gráfico").selectOption({label:"Quiz e estimativa"});
     await page.getByText("70,5 kg → "+reading+" kg").waitFor();
+    await page.getByLabel("Gráfico de evolução").selectOption({label:"Peso (kg)"});
+    assert.equal(await page.locator(".plotRow").count(),8);
+    assert.match(await page.locator(".plotRow").first().innerText(),/70,5/);
+    assert.match(await page.locator(".plotRow").nth(1).innerText(),/—/);
+    await page.getByText(/Diferença \+/).first().waitFor();
     assert.ok(!(await page.locator(".resultInfo").innerText()).includes("40 disponíveis"));
     await tap("Hoje");
   }
@@ -66,6 +71,9 @@ try {
   await page.locator(".forecast").waitFor();
   assert.match(await page.locator(".forecast").innerText(), /10 → 12 rep/);
   assert.match(await page.locator(".forecast").innerText(), /30 → — s/);
+  await tap("Seu resultado");
+  await page.getByText("Comparação de 8 semanas").waitFor();
+  await page.getByText("10 → 12 rep.").waitFor();
   console.log("Quiz e teste final OK");
 } finally {
   await b.close();
