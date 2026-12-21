@@ -26,7 +26,7 @@ Em Ajustes → Sons, escolha o volume ou toque no alto-falante para silenciar. O
 
 ## Quiz inicial e resultado final
 
-O quiz registra quantas repetições confortáveis você informa para cada movimento e quantos segundos consegue manter a prancha. Depois, mostra a meta por série no primeiro treino das semanas 1 e 8 e o volume previsto no ciclo. A projeção usa o plano inicial com 40 treinos, sem ajustes por dificuldade ou reavaliações. A última semana é de recuperação. Acesse novamente em Progresso → Quiz e estimativa.
+Em Progresso → Quiz e estimativa, escolha a semana e a dificuldade simulada. Compare as metas por série do primeiro treino e do último treino da semana selecionada. O volume acumulado pressupõe três séries por exercício em cada treino, sem reavaliações. As semanas 4 e 8 são de recuperação. Compare fotos reais pelo botão abaixo da simulação.
 
 Na reavaliação, o app compara as respostas do início e do fim em repetições e segundos. Para ciclos iniciados antes da V11, as referências podem incluir valores padrão.
 

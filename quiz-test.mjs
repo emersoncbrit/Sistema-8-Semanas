@@ -31,6 +31,11 @@ try {
   await tap("Progresso");
   await page.getByLabel("Gráfico").selectOption({ label: "Quiz e estimativa" });
   assert.equal(await page.locator(".forecast article").count(), 4);
+  const base = await page.locator(".forecast article").first().innerText();
+  await page.getByLabel("Dificuldade").selectOption("Muito difícil");
+  assert.notEqual(await page.locator(".forecast article").first().innerText(),base);
+  await page.getByLabel("Até a semana").selectOption("4");
+  await page.getByText("Metas por série · treino 1 → treino 20 de 40").waitFor();
   await page.locator(".bodyData summary").click();
   const summary = await page.locator(".bodyData").innerText();
   for (const v of ["70,5 kg", "170 cm", "20,2 %", "90 cm"]) assert.ok(summary.includes(v));

@@ -343,7 +343,7 @@ function Progress({ p, s, w, set, go }) {
       {idx >= 6 ? (
         <History p={p} set={set} index={idx-6} week={w} day={hoje()-p.start+1} />
       ) : idx === 5 ? (
-        <Forecast p={p} />
+        <Forecast p={p} openPhotos={() => go(3)} />
       ) : idx < 0 ? (
         <svg
           aria-label="Radar de atributos"
@@ -1014,13 +1014,13 @@ function App({ account, leave }) {
           <EditQuiz week={w} {...{ p, set, show }} />
         ) : tab === 1 && forecast === "estimate" ? (
           <>
-            <Forecast p={p} estimateOnly />
+            <Forecast p={p} estimateOnly openPhotos={() => {show(false);go(3)}} />
             <button onClick={() => show("edit")}>Ajustar quiz</button>
             <Action onClick={() => show(false)}>Voltar aos ajustes</Action>
           </>
         ) : tab === 0 && forecast ? (
           <>
-            <Forecast p={p} />
+            <Forecast p={p} openPhotos={() => {show(false);go(3)}} />
             <Action onClick={() => show(false)}>Ir para Hoje</Action>
           </>
         ) : tab === 0 ? (

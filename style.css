@@ -1333,3 +1333,4 @@ main:after {
 .weeks>div>div>div {height:100%;background:#38bdf8}
 .history input {min-height:56px;margin-top:6px}
 .privateSync{display:grid;gap:8px;width:100%}
+.scenario{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scenario label{min-width:0}.scenario select{min-height:56px;padding:8px;width:100%}

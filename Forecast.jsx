@@ -3,8 +3,10 @@ import React from "react";
 import { meta, dia } from "./progressao.mjs";
 import { names } from "./ExerciseAnimation";
 
-// A projeção inicial permanece fixa para permitir comparação com os registros.
-export function Forecast({ p, estimateOnly = false }) {
+
+export function Forecast({ p, estimateOnly = false, openPhotos }) {
+  const [week, chooseWeek] = React.useState(8);
+  const [rating, rate] = React.useState("Ok");
   const final = !estimateOnly && p.tests[8];
   const adjusted = !final && p.quiz?.adjusted;
   const reference = adjusted || p.tests[0];
@@ -18,17 +20,33 @@ export function Forecast({ p, estimateOnly = false }) {
     (j) => !plan.rest.includes(dia(plan.start + j)),
   );
 
+  const end = days[week * 5 - 1];
+  if (!final) {
+    for (const d of days) plan.logs[d] = {rate: p.ids.map(() => rating)};
+  }
   return (
     <section className="forecast">
-      <h1>{final ? "Reavaliação" : adjusted ? "Estimativa ajustada" : "Seu plano de 8 semanas"}</h1>
+      <h1>{final ? "Reavaliação" : adjusted ? "Estimativa ajustada" : "Simule seu treino"}</h1>
+      {!final && <div className="scenario">
+        <label>Até a semana
+          <select value={week} onChange={e => chooseWeek(+e.target.value)}>
+            {Array.from({length:8},(_,i) => <option key={i} value={i+1}>{i+1} de 8</option>)}
+          </select>
+        </label>
+        <label>Dificuldade
+          <select value={rating} onChange={e => rate(e.target.value)}>
+            {["Muito difícil","Ok","Fácil"].map(x => <option key={x}>{x}</option>)}
+          </select>
+        </label>
+      </div>}
       <p>
         {final
           ? "Teste inicial → teste final"
-          : "Meta por série no primeiro treino das semanas 1 e 8"}
+          : `Metas por série · treino 1 → treino ${week * 5} de 40`}
       </p>
       {p.ids.map((id, i) => {
         const unit = i === 3 ? "s" : "rep.";
-        const total = days.reduce((sum, d) => sum + 3 * meta(plan, d, i), 0);
+        const total = days.slice(0,final ? 40 : week*5).reduce((sum, d) => sum + 3 * meta(plan, d, i), 0);
         const initial = p.quiz?.provided?.[i] === false ? "—" : p.tests[0][i];
         const last = p.quiz?.final?.[i] === false ? "—" : final?.[i];
         return (
@@ -40,7 +58,7 @@ export function Forecast({ p, estimateOnly = false }) {
                 ? last
                 : meta(
                     plan,
-                    days.find((d) => d >= 49),
+                    end,
                     i,
                   )}{" "}
               {unit}
@@ -52,8 +70,8 @@ export function Forecast({ p, estimateOnly = false }) {
                   : p.quiz
                     ? "Quiz"
                     : "Referência")}
-              {!final && " · " + reference[i] + " " + unit + " · "}Ciclo
-              previsto · {total.toLocaleString("pt-BR")} {unit}
+              {!final && " · " + reference[i] + " " + unit + " · "}Total previsto · {i === 3 ? Math.floor(total/60)+" min "+total%60+" s" : total.toLocaleString("pt-BR")+" rep."}
+              {!final && <div>Treino {week*5} · 3 séries de {meta(plan,end,i)} {unit}</div>}
             </div>
           </article>
         );
@@ -61,9 +79,10 @@ export function Forecast({ p, estimateOnly = false }) {
       <p>
         {final
           ? "— indica resposta pulada. Compare apenas testes na mesma variação."
-          : "Estimativa para 40 treinos sem reajustes. A semana 8 é de recuperação. Seu desempenho pode variar."}
+          : `Simulação com a mesma dificuldade em todos os treinos. Nas semanas 4 e 8, as metas diminuem para recuperação. O plano não prevê mudanças na aparência.`}
       </p>
       <Summary p={p} />
+      <button onClick={openPhotos}>Comparar fotos reais</button>
     </section>
   );
 }
