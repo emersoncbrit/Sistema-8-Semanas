@@ -77,6 +77,7 @@ export default function Account({ App }) {
               ...data.plan,
               photos: local?.photos || {},
               measures: local?.measures || {},
+              checkpoints: local?.start === data.plan.start ? local.checkpoints || {} : {},
             }
           : local;
       A({ id: user, key: k, initial });

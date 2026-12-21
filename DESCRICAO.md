@@ -37,3 +37,5 @@ Não estima peso, percentual de gordura, massa muscular nem aparência. A câmer
 Em Ajustes → Ajustar quiz, altere as quatro referências e toque em Ver estimativa. O aplicativo salva os valores válidos automaticamente e simula um ciclo completo sem modificar o treino, o histórico ou a comparação entre os testes inicial e final.
 
 Em Medidas atuais, no início ou em Ajustes → Ajustar quiz, você pode preencher 17 campos opcionais. Os registros semanais ficam neste dispositivo, sem sincronização com a conta. Na estimativa, abra Últimas medidas para conferir o valor mais recente de cada campo e a semana do registro. Peso e cintura também aparecem em Progresso.
+
+Em Progresso, escolha uma das 17 medidas em Gráfico. Cada semana mostra o último valor informado. O primeiro e o último registros semanais aparecem acima do gráfico. Os dias 30 e 56 guardam as medidas digitadas nessas datas, contando o início como dia 1. Registros antigos sem data exata ficam apenas no histórico semanal. Fotos e medidas ficam neste navegador. Para guardar uma cópia, exporte os dados em Ajustes.

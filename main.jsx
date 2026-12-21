@@ -1,4 +1,4 @@
-import { Measures } from "./Measures";
+import { Measures, History, metrics } from "./Measures";
 import { Forecast } from "./Forecast";
 import { Sound, cue } from "./Sound";
 import React, { useState as use, useEffect, useRef } from "react";
@@ -47,6 +47,7 @@ const days = [
     ids: [0, 1, 2, 3],
     logs: {},
     measures: {},
+    checkpoints: {},
     photos: {},
     tests: {},
     answers: [],
@@ -272,17 +273,17 @@ function Progress({ p, s, w, set, go }) {
     items = [
       "Atributos",
       ...p.ids.map((i) => names[i]),
-      "Peso (kg)",
-      "Cintura (cm)",
+
       "Treinos por semana",
       "Quiz e estimativa",
+      ...metrics,
     ],
     idx = items.indexOf(metric) - 1;
   let values = range(8).map((k) =>
-    idx === 6
+    idx === 4
       ? range(7).filter((j) => p.logs[7 * k + j]?.done).length
-      : idx >= 4
-        ? Number(String(p.measures[k]?.[idx - 4] || 0).replace(",", ".")) || 0
+      : idx >= 5
+        ? 0
         : range(7).reduce(
             (x, d) =>
               x +
@@ -338,7 +339,9 @@ function Progress({ p, s, w, set, go }) {
           <option key={x}>{x}</option>
         ))}
       </select>
-      {idx === 7 ? (
+      {idx >= 6 ? (
+        <History p={p} set={set} index={idx-6} week={w} day={hoje()-p.start+1} />
+      ) : idx === 5 ? (
         <Forecast p={p} />
       ) : idx < 0 ? (
         <svg
@@ -389,7 +392,7 @@ function Progress({ p, s, w, set, go }) {
               <i
                 style={{
                   height:
-                    2 + (110 * v) / Math.max(idx === 6 ? 5 : 1, ...values),
+                    2 + (110 * v) / Math.max(idx === 4 ? 5 : 1, ...values),
                 }}
               />
               S{i + 1}
@@ -399,23 +402,7 @@ function Progress({ p, s, w, set, go }) {
       ) : (
         <p>Seu primeiro registro aparecerá aqui.</p>
       )}
-      {idx === 7 ? null : idx >= 4 && idx < 6 ? (
-        <label>
-          Semana {w + 1} · {metric}
-          <input
-            inputMode="decimal"
-            placeholder="Registrar medida"
-            value={p.measures[w]?.[idx - 4] ?? ""}
-            onChange={(e) => {
-              let a = [...(p.measures[w] || [])];
-              if (/^\d{0,3}([.,]\d{0,2})?$/.test(e.target.value)) {
-                a[idx - 4] = e.target.value;
-                set({ measures: { ...p.measures, [w]: a } });
-              }
-            }}
-          />
-        </label>
-      ) : (
+      {idx >= 5 ? null : (
         <p>
           {s.xp / 120} {s.xp === 120 ? "treino" : "treinos"} · {s.reps}{" "}
           repetições · {s.total[3]} s<br />
@@ -606,7 +593,15 @@ function App({ account, leave }) {
     }
     lastTime.current = { left, remaining, hits };
   }, [left, elapsed, hits, tab, camera, goal, log.since]);
-  function set(data) {
+  function set(data, field) {
+    const day = hoje() - p.start + 1;
+    if (data.measures && p.start != null && [30,56].includes(day)) {
+      const record = [...(p.checkpoints?.[day] || [])];
+      data.measures[w]?.forEach((value,i) => {
+        if (i === field) record[i] = value;
+      });
+      data.checkpoints = {...p.checkpoints, [day]:record};
+    }
     const v = { ...p, ...data, pending: !!account.id };
     if (account.id && (v.start != null || p.start != null)) {
       const rev = ++pending.current;

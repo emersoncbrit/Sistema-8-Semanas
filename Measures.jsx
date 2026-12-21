@@ -28,7 +28,7 @@ export function Measures({p, set, week = 0}) {
                     (i === 3 && number(value) > 100)) return;
                 const next = [...row];
                 next[i] = value;
-                set({measures: {...p.measures, [week]: next}});
+                set({measures: {...p.measures, [week]: next}}, i);
               }} />
           </label>;
         })}
@@ -50,4 +50,44 @@ export function Summary({p}) {
     <p>Registros pessoais. A estimativa usa apenas os exercícios.</p>
     {values}
   </details> : null;
+}
+
+export const metrics = groups.flatMap(g => g.slice(1)).map((name,i) =>
+  (i ? name : "Peso") + " (" + unit(i) + ")");
+
+export function History({p, set, index, week, day}) {
+  const rows = Array.from({length:8}, (_,k) => number(p.measures[k]?.[index]));
+  const data = rows.filter(v => v > 0);
+  const display = v => v > 0 ? v.toLocaleString("pt-BR")+" "+unit(index) : "—";
+  const max = Math.max(1,...data);
+  const milestone = d => {
+    const value = number(p.checkpoints?.[d]?.[index]);
+    return day < d ? "Pendente" : value > 0 ? display(value) : "Sem registro";
+  };
+  return <section className="history">
+    <div className="compare">
+      <span>Primeiro<b>{display(data[0])}</b></span>
+      <span>Atual<b>{display(data.at(-1))}</b></span>
+    </div>
+    {data.length ? <div aria-label="Histórico semanal" className="weeks">
+      {rows.map((v,k) => <div key={k}>
+        Semana {k+1}<b>{display(v)}</b>
+        <div><div style={{width: (v > 0 ? v/max*100 : 0)+"%"}} /></div>
+      </div>)}
+    </div> : <p>Registre a primeira medida abaixo.</p>}
+    <div className="compare">
+      <span>Dia 30<b>{milestone(30)}</b></span>
+      <span>Dia 56<b>{milestone(56)}</b></span>
+    </div>
+    <label>Semana {week+1} · {metrics[index]}
+      <input inputMode="decimal" placeholder="Registrar medida" value={p.measures[week]?.[index] ?? ""}
+        onChange={e => {
+          const value = e.target.value;
+          if (!/^(?:\d{1,3}(?:[.,]\d{0,2})?)?$/.test(value) || (index === 3 && number(value)>100)) return;
+          const row = [...(p.measures[week] || [])];
+          row[index] = value;
+          set({measures:{...p.measures,[week]:row}}, index);
+        }}/>
+    </label>
+  </section>;
 }

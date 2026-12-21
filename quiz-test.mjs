@@ -35,7 +35,20 @@ try {
   const summary = await page.locator(".bodyData").innerText();
   for (const v of ["70,5 kg", "170 cm", "20,2 %", "90 cm"]) assert.ok(summary.includes(v));
   await tap("Hoje");
-  await page.clock.fastForward(56 * 86400000);
+  for (const [days, reading] of [[29,"71,2"],[26,"71,8"]]) {
+    await page.clock.fastForward(days * 86400000);
+    await tap("Progresso");
+    await page.getByLabel("Gráfico").selectOption({label:"Peso (kg)"});
+    await page.locator(".history input").fill(reading);
+    await page.reload();
+    await tap("Progresso");
+    await page.getByLabel("Gráfico").selectOption({label:"Peso (kg)"});
+    const stats = await page.locator(".history .compare").allInnerTexts();
+    assert.ok(stats[0].includes("70,5 kg") && stats[1].includes(reading));
+    assert.ok(stats[1].includes("71,2 kg"));
+    await tap("Hoje");
+  }
+  await page.clock.fastForward(86400000);
   await tap("Refazer teste");
   await page.locator("input").fill("12");
   await tap("Próximo");
