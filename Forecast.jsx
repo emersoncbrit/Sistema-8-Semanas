@@ -1,3 +1,4 @@
+import { Results } from "./Results";
 import { Summary } from "./Measures";
 import React from "react";
 import { meta, dia } from "./progressao.mjs";
@@ -7,6 +8,7 @@ import { names } from "./ExerciseAnimation";
 export function Forecast({ p, estimateOnly = false, openPhotos }) {
   const [week, chooseWeek] = React.useState(8);
   const [rating, rate] = React.useState("Ok");
+  const [results, toggle] = React.useState(!estimateOnly && !p.tests[8]);
   const final = !estimateOnly && p.tests[8];
   const adjusted = !final && p.quiz?.adjusted;
   const reference = adjusted || p.tests[0];
@@ -26,6 +28,11 @@ export function Forecast({ p, estimateOnly = false, openPhotos }) {
   }
   return (
     <section className="forecast">
+      <div className="resultTabs">
+        <button aria-pressed={results} onClick={()=>toggle(true)}>Seu resultado</button>
+        <button aria-pressed={!results} onClick={()=>toggle(false)}>{final ? "Teste final" : "Simular treino"}</button>
+      </div>
+      {results ? <Results p={p} openPhotos={openPhotos} /> : <>
       <h1>{final ? "Reavaliação" : adjusted ? "Estimativa ajustada" : "Simule seu treino"}</h1>
       {!final && <div className="scenario">
         <label>Até a semana
@@ -83,6 +90,7 @@ export function Forecast({ p, estimateOnly = false, openPhotos }) {
       </p>
       <Summary p={p} />
       <button onClick={openPhotos}>Comparar fotos reais</button>
+      </>}
     </section>
   );
 }

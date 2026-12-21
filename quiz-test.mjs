@@ -30,6 +30,8 @@ try {
   await page.reload();
   await tap("Progresso");
   await page.getByLabel("Gráfico").selectOption({ label: "Quiz e estimativa" });
+  await page.getByText("Medidas registradas").waitFor();
+  await tap("Simular treino");
   assert.equal(await page.locator(".forecast article").count(), 4);
   const base = await page.locator(".forecast article").first().innerText();
   await page.getByLabel("Dificuldade").selectOption("Muito difícil");
@@ -51,6 +53,9 @@ try {
     const stats = await page.locator(".history .compare").allInnerTexts();
     assert.ok(stats[0].includes("70,5 kg") && stats[1].includes(reading));
     assert.ok(stats[1].includes("71,2 kg"));
+    await page.getByLabel("Gráfico").selectOption({label:"Quiz e estimativa"});
+    await page.getByText("70,5 kg → "+reading+" kg").waitFor();
+    assert.ok(!(await page.locator(".resultInfo").innerText()).includes("40 disponíveis"));
     await tap("Hoje");
   }
   await page.clock.fastForward(86400000);

@@ -61,6 +61,11 @@ try {
   }
   await shot("fim");
   await tap("Fechar");
+  await tap("Progresso");
+  await p.getByLabel("Gráfico").selectOption({label:"Quiz e estimativa"});
+  await p.getByText("1 treino concluído · 39 disponíveis até o fim").waitFor();
+  await p.getByText("12 rep. → 480 rep.").first().waitFor();
+  await tap("Hoje");
   for (let x of ["Progresso", "Fotos", "Ajustes"]) {
     await tap(x);
     await shot(x);
