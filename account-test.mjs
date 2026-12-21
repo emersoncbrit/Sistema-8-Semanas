@@ -7,7 +7,7 @@ const b = await chromium.launch({
 try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.setDefaultTimeout(5000);
-  let plan = null;
+  let plan = null, backup = null;
   let errs = [];
   p.on("pageerror", (e) => errs.push(e));
   const user = {
@@ -28,6 +28,13 @@ try {
         user,
       };
     if (uri.endsWith("/user")) json = user;
+    if (uri.endsWith("/private_progress")) {
+      if (req.method() === "GET") json = backup ? [backup] : [];
+      else {
+        backup = req.postDataJSON();
+        json = {revision:backup.revision};
+      }
+    }
     if (uri.endsWith("/workouts")) {
       if (req.method() === "POST") plan = req.postDataJSON().plan;
       else json = plan ? [{ plan }] : [];
@@ -47,6 +54,46 @@ try {
   await click("Pular testes e usar padrões");
   await click("Ajustes");
   await p.locator("select").last().selectOption("90");
+  await click("Fotos");
+  await p.locator("input[type=file]").setInputFiles({
+    name:"sample.png",mimeType:"image/png",buffer:await p.screenshot()
+  });
+  await p.locator("img").first().waitFor();
+  await click("Progresso");
+  await p.getByLabel("Gráfico").selectOption({label:"Cintura (cm)"});
+  await p.locator(".history input").fill("80,1");
+  await click("Ajustes");
+  assert.equal(backup,null);
+  p.on("dialog",d=>d.accept());
+  await click("Sincronizar fotos e medidas");
+  const done = () => p.getByText("Fotos e medidas sincronizadas").waitFor();
+  await done();
+  assert.equal(backup.payload.measures[0][1],"80,1");
+  assert.match(Object.values(backup.payload.photos)[0],/^data:image\/jpeg/);
+  await p.evaluate(id => {
+    const key = "sistema8-casa-v3:"+id;
+    localStorage.removeItem(key);
+    localStorage.removeItem(key+":private");
+  },user.id);
+  await p.reload();
+  await click("Ajustes");
+  await click("Sincronizar fotos e medidas");
+  await done();
+  await click("Fotos");
+  await p.locator("img").first().waitFor();
+  await click("Progresso");
+  await p.getByLabel("Gráfico").selectOption({label:"Cintura (cm)"});
+  assert.equal(await p.locator(".history input").inputValue(),"80,1");
+  await p.locator(".history input").fill("81");
+  await click("Ajustes");
+  await done();
+  assert.equal(backup.payload.measures[0][1],"81");
+  await click("Fotos");
+  await click("Excluir");
+  await click("Ajustes");
+  await done();
+  assert.deepEqual(backup.payload.photos,{});
+  assert.equal(backup.payload.measures[0][1],"81");
   await click("Sair da conta");
   await p.getByText("Criar conta").waitFor();
   assert.equal(plan.seconds, 90);

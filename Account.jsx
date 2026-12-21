@@ -164,7 +164,7 @@ export default function Account({ App }) {
       <form onSubmit={submit}>
         <h1>{signup ? "Criar conta" : "Entrar"}</h1>
         <p>
-          Salve treinos na sua conta. Fotos e medidas ficam neste navegador.
+          Salve treinos na sua conta. Sincronize fotos e medidas em Ajustes.
         </p>
         <label>
           E-mail

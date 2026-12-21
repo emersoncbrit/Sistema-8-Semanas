@@ -1,3 +1,4 @@
+import { usePrivateSync } from "./PrivateSync";
 import { Measures, History, metrics } from "./Measures";
 import { Forecast } from "./Forecast";
 import { Sound, cue } from "./Sound";
@@ -448,7 +449,7 @@ function Photos({ p, set, n }) {
       <header>
         <h1>Fotos</h1>
       </header>
-      <p>{err || "Fotos opcionais, salvas só neste navegador."}</p>
+      <p>{err || "Fotos privadas. Sincronização opcional em Ajustes."}</p>
       {Object.values(p.photos).some(Boolean) ? (
         <div className="pair">
           {pair.map((v, i) => (
@@ -622,6 +623,7 @@ function App({ account, leave }) {
     }
     P(v);
   }
+  const [privateSync, flushPrivate] = usePrivateSync(db, account, p, set);
   function update(data) {
     set({ logs: { ...p.logs, [n]: { ...log, ...data } } });
   }
@@ -1053,11 +1055,14 @@ function App({ account, leave }) {
           <>
             <header>
               <h1>Ajustes</h1>
-              <button onClick={leave}>
+              <button onClick={async () => {
+                if (await flushPrivate() || confirm("Sincronização pendente. Sair mesmo assim?")) leave();
+              }}>
                 {account.id ? "Sair da conta" : "Entrar"}
               </button>
             </header>
             <button onClick={() => show("edit")}>Ajustar quiz</button>
+            {privateSync}
             <Sound />
             <Pwa db={db} id={account.id} enter={leave} />
             <div className="daysLabel">

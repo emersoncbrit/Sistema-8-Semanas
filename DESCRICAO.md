@@ -20,7 +20,7 @@ Ganhos possíveis incluem mais resistência muscular, coordenação e controle d
 
 ## Privacidade e atualização
 
-O modo convidado salva os dados no navegador. Com login, o plano e as séries são sincronizados pelo Supabase. Fotos e medidas continuam locais. Use o mesmo navegador, perfil e endereço do app. Antes de mudar de dispositivo ou domínio, use Ajustes → Exportar dados e guarde o arquivo em local privado. A exportação inclui as fotos e não há importação automática.
+O modo convidado salva os dados no navegador. Com login, o plano e as séries são sincronizados pelo Supabase. Para sincronizar fotos e medidas, ative Ajustes → Sincronizar fotos e medidas em cada dispositivo com a mesma conta. Use o mesmo navegador, perfil e endereço do app. Antes de mudar de dispositivo ou domínio, use Ajustes → Exportar dados e guarde o arquivo em local privado. A exportação inclui as fotos e não há importação automática.
 
 Em Ajustes → Sons, escolha o volume ou toque no alto-falante para silenciar. O padrão inicial é 35%. A preferência fica separada dos dados do treino.
 
@@ -36,6 +36,6 @@ Não estima peso, percentual de gordura, massa muscular nem aparência. A câmer
 
 Em Ajustes → Ajustar quiz, altere as quatro referências e toque em Ver estimativa. O aplicativo salva os valores válidos automaticamente e simula um ciclo completo sem modificar o treino, o histórico ou a comparação entre os testes inicial e final.
 
-Em Medidas atuais, no início ou em Ajustes → Ajustar quiz, você pode preencher 17 campos opcionais. Os registros semanais ficam neste dispositivo, sem sincronização com a conta. Na estimativa, abra Últimas medidas para conferir o valor mais recente de cada campo e a semana do registro. Peso e cintura também aparecem em Progresso.
+Em Medidas atuais, no início ou em Ajustes → Ajustar quiz, você pode preencher 17 campos opcionais. Os registros semanais ficam locais até você ativar a sincronização. Na estimativa, abra Últimas medidas para conferir o valor mais recente de cada campo e a semana do registro. Peso e cintura também aparecem em Progresso.
 
-Em Progresso, escolha uma das 17 medidas em Gráfico. Cada semana mostra o último valor informado. O primeiro e o último registros semanais aparecem acima do gráfico. Os dias 30 e 56 guardam as medidas digitadas nessas datas, contando o início como dia 1. Registros antigos sem data exata ficam apenas no histórico semanal. Fotos e medidas ficam neste navegador. Para guardar uma cópia, exporte os dados em Ajustes.
+Em Progresso, escolha uma das 17 medidas em Gráfico. Cada semana mostra o último valor informado. O primeiro e o último registros semanais aparecem acima do gráfico. Os dias 30 e 56 guardam as medidas digitadas nessas datas, contando o início como dia 1. Registros antigos sem data exata ficam apenas no histórico semanal. A sincronização de fotos e medidas é opcional. Para guardar uma cópia, exporte os dados em Ajustes.

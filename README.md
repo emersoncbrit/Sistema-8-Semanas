@@ -29,3 +29,8 @@ Para atualizar o Pages, execute npm run build e copie dist para docs antes do co
 
 V10 · Para testar a preservação dos dados entre versões, rode node update-test.mjs com o histórico Git completo e dist servido em localhost:8077. O teste usa um perfil temporário do Chromium.
 V11 · Rode node quiz-test.mjs para testar quiz, reabertura e comparação final com respostas parciais.
+
+### Fotos e medidas privadas
+Aplique a migração em supabase/migrations em novos projetos. A tabela private_progress usa RLS por proprietário e guarda um registro por conta, com JPEG compacto em base64, medidas e comparativos em JSONB (limite de 8 MB). Não usa buckets públicos. A sincronização é opcional por dispositivo em Ajustes. Ative na conta de origem e aguarde a confirmação antes de ativar no destino. O modo convidado é independente. O app verifica a revisão antes de substituir o registro. Se os ciclos forem diferentes, exporte as cópias antes de reconciliar os dados.
+
+A sincronização ocorre ao abrir o app, ao editar, ao voltar à rede e em Sincronizar agora. Excluir uma foto com sincronização ativa remove a foto da cópia sincronizada. Pausar conserva a cópia na nuvem. Sair mantém o cache local. Não use em dispositivos compartilhados.

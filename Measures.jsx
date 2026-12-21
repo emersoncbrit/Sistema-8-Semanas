@@ -14,7 +14,7 @@ export function Measures({p, set, week = 0}) {
   const row = p.measures[week] || [];
   return <details className="bodyData">
     <summary>Medidas atuais (opcional)</summary>
-    <p>Semana {week + 1} · Só neste dispositivo. Se não souber algum valor, deixe em branco.</p>
+    <p>Semana {week + 1} · Sincronização opcional em Ajustes. Se não souber algum valor, deixe em branco.</p>
     {groups.map(([group, ...fields], g) => (
       <fieldset key={group}>
         <legend>{group}</legend>
