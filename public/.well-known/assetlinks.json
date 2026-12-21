@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.sistema8semanas",
+    "sha256_cert_fingerprints": ["6F:CD:C7:BB:31:52:F0:FB:FE:4A:F1:A9:F0:13:DB:26:36:61:12:03:50:F5:AF:CE:D7:A6:6C:B8:C4:72:7D:11"]
+  }
+}]

@@ -4,3 +4,8 @@ dist/
 *.log
 treino.json
 *.pem
+
+*.idsig
+*.p12
+*.jks
+*.keystore
