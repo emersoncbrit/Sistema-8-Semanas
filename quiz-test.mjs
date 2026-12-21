@@ -11,6 +11,7 @@ try {
   const tap = (name) => page.getByRole("button", { name, exact: true }).click();
   await page.goto("http://localhost:8077");
   await tap("Continuar sem conta");
+  await tap("Plano clássico de 8 semanas");
   await page.locator(".bodyData summary").click();
   await page.getByLabel("Peso atual (kg)").fill("70,5");
   await page.getByLabel("Altura (cm)").fill("170");

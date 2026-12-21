@@ -20,6 +20,7 @@ try {
   await p.goto("http://localhost:8077");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Continuar sem conta");
+  await p.getByText("Plano clássico de 8 semanas").click();
   await click("Pular testes e usar padrões");
   await click("Modo batalha");
   await p.clock.fastForward(3500);

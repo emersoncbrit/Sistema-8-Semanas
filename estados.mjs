@@ -10,6 +10,7 @@ try {
   await p.clock.install({ time: new Date("2026-02-02T12:00:00") });
   await p.goto("http://localhost:8077");
   await p.getByText("Continuar sem conta").click();
+  await p.getByText("Plano clássico de 8 semanas").click();
   let click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Pular testes e usar padrões");
   await click("COMEÇAR TREINO");

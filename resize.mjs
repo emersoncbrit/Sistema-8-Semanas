@@ -9,6 +9,7 @@ try {
   p.setDefaultTimeout(3000);
   await p.goto("http://localhost:8077");
   await p.getByText("Continuar sem conta").click();
+  await p.getByText("Plano clássico de 8 semanas").click();
   await p.getByText("Pular testes e usar padrões").click();
   await p.getByText("Progresso", { exact: true }).click();
   for (const width of [1366, 760, 759, 390, 320, 280, 820]) {

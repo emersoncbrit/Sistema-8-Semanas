@@ -136,6 +136,8 @@ def week_dates(a,b):
 
 
 def get_data(path):
+    if path=='--modelo-12':
+        return json.loads(subprocess.check_output(['node',str(ROOT/'extrair.mjs'),path]))
     with open(path,'rb') as inp:
         return json.loads(subprocess.check_output(['node',str(ROOT/'extrair.mjs')],stdin=inp))
 
@@ -148,7 +150,8 @@ def setup(model):
     sec.top_margin,sec.bottom_margin=Pt(65),Pt(53)
     sec.header_distance,sec.footer_distance=Pt(23),Pt(22)
     doc.core_properties.title='Calendário de treinos em casa'
-    doc.core_properties.author='Sistema 8 Semanas'
+    brand=f"Sistema {len(model['weeks'])} Semanas"
+    doc.core_properties.author=brand
     for name in ['Normal','Title','Heading 1','Heading 2']:
         s = doc.styles[name]
         s.font.name = FONT
@@ -161,8 +164,8 @@ def setup(model):
     p.style="Normal"
     p.paragraph_format.tab_stops.add_tab_stop(Pt(WIDTH-2),WD_TAB_ALIGNMENT.RIGHT)
     p.add_run().add_picture(str(ROOT.parent.parent/'public/icon-192.png'),width=Pt(18))
-    text(p,'   SISTEMA 8 SEMANAS',10,NAVY,True)
-    text(p,f'\t{first:%d/%m/%Y}   a   {last:%d/%m/%Y}',10,BLUE,True)
+    text(p,'   '+brand.upper(),10,NAVY,True)
+    text(p,'\t84 dias de treino e descanso' if model.get('blank') else f'\t{first:%d/%m/%Y}   a   {last:%d/%m/%Y}',10,BLUE,True)
     p=layout(sec.footer.paragraphs[0])
     p.style="Normal"
     p.paragraph_format.tab_stops.add_tab_stop(Pt(WIDTH-2),WD_TAB_ALIGNMENT.RIGHT)
@@ -256,8 +259,70 @@ def weekly(doc,m,w,labels):
     paragraph(doc,note,10.5,MUTED,leading=15)
 
 
+def twelve_weeks(doc,model):
+    weeks=model['weeks']
+    blank=model['blank']
+    paragraph(doc,'Plano de 12 semanas em casa',26,'000000',True,after=6,style='Title')
+    paragraph(doc,'São 48 treinos principais em 84 dias. Faça três sessões de força e uma de boxe sem contato por semana. O sábado é opcional. Reserve a quarta para recuperação leve e o domingo para descansar.',11,leading=16)
+    heading(doc,'Calendário das três fases')
+    paragraph(doc,'Selecione uma semana no PDF para ver os exercícios e registrar o treino de cada dia.',10.5,MUTED,after=7)
+    t=table(doc,[74,149,186,114],[24]+[24]*12)
+    header(t,['Semana','Dias' if blank else 'Período','Fase','Concluídos'])
+    for i,w in enumerate(weeks):
+        ds=w['days']
+        period=f"{ds[0]['day']} a {ds[-1]['day']}" if blank else short(ds[0])+' a '+short(ds[-1])
+        total=sum(d['status']=='Concluído' and d['kind'] in ['a','b','c','boxing'] for d in ds)
+        for j,v in enumerate([str(i+1),period,w['phase'],'___ / 4' if blank else f'{total} / 4']):
+            cell(t.cell(i+1,j),v,PALE if j==0 else GRAY if i%2 else WHITE,10,BLUE if j==0 else INK,j==0)
+    heading(doc,'Como usar o plano')
+    paragraph(doc,'Faça os movimentos com o peso do corpo. Use a parede para a flexão apoiada. Na rosca, uma mão oferece resistência suave ao outro braço. Reduza o ritmo se precisar e interrompa o movimento se sentir dor.',10.5,leading=15)
+    heading(doc,'Avaliações opcionais')
+    paragraph(doc,'Compare o mesmo movimento em cada avaliação. Registre apenas as repetições e os segundos que conseguiu manter com boa técnica.',10.5,MUTED,after=6,leading=15)
+    t=table(doc,[183,85,85,85,85],[24,23,23,23])
+    header(t,['Teste','Início','Semana 4','Semana 8','Semana 12'])
+    for j,label in enumerate(['Flexões seguidas','Agachamentos em 1 min','Prancha em segundos']):
+        cell(t.cell(j+1,0),label,PALE,10,NAVY,True)
+        for k,stamp in enumerate([0,4,8,12]):
+            values=model.get('checks',{}).get(str(stamp),[])
+            cell(t.cell(j+1,k+1),str(values[j] or '') if j<len(values) else '')
+    for w,week in enumerate(weeks):
+        doc.add_page_break()
+        ds=week['days']
+        paragraph(doc,f"Semana {w+1}",24,NAVY,True,after=3,style='Heading 1')
+        period=f"Dias {ds[0]['day']} a {ds[-1]['day']}" if blank else week_dates(day(ds[0]),day(ds[-1]))
+        paragraph(doc,week['phase']+'   /   '+period,11,BLUE,True,after=10)
+        t=table(doc,[88,132,197,106],[24]+[23]*7)
+        header(t,['Dia','Sessão','Atividade','Meu registro'])
+        for i,d in enumerate(ds):
+            when=DOW[day(d).weekday()]+'  '+(str(d['day']) if blank else short(d))
+            for j,v in enumerate([when,d['name'],d['target'],d['status']]):
+                cell(t.cell(i+1,j),v,PALE if not j else GRAY if i%2 else WHITE,9.5,INK,j==0)
+        aa,bb,cc=[next(d for d in ds if d['kind']==kind) for kind in ['a','b','c']]
+        heading(doc,'Exercícios de força',10)
+        paragraph(doc,'Aqueça por 5 min. Em A e B, termine as séries de cada exercício antes de trocar. Em C, faça uma série de cada exercício por volta e descanse 15 s entre os movimentos.',10.5,after=6,leading=15)
+        t=table(doc,[174,175,174],[24]+[32]*7)
+        header(t,['Força A','Força B','Circuito C'])
+        for j,d in enumerate([aa,bb,cc]):
+            for i in range(7):
+                if i<len(d['exercises']):
+                    name,qty=d['exercises'][i]
+                    par=cell(t.cell(i+1,j),name,WHITE if i%2==0 else GRAY,9.5,NAVY,True)
+                    text(par,'\n'+qty,9.5,BLUE)
+                else:
+                    cell(t.cell(i+1,j),f"Pausa de {max(60 if w<4 or j==2 else 45,d['pause'])} s\nentre "+('voltas' if j==2 else 'séries'),PALE,9.5,MUTED,True)
+        tip=['Priorize a técnica e uma amplitude confortável.','No agachamento de A, desça em 3 segundos.','Desça devagar. Use uma perna por vez na elevação pélvica de B e na panturrilha de A apenas se estiver confortável.'][w//4]
+        paragraph(doc,tip,10,MUTED,before=6,leading=14)
+        heading(doc,'Boxe e sábado opcional',8)
+        paragraph(doc,'Aqueça por 3 min. No boxe, alterne golpes no ar, esquivas, joelhadas, sprawl sem salto e corda imaginária com passos leves. Descanse 1 min entre os rounds.',10,leading=14)
+        paragraph(doc,f"Se escolher Tabata, faça {week['tabata']} "+('ciclo' if week['tabata']==1 else 'ciclos')+" de 8 intervalos de 20 s de movimento e 10 s de pausa. Alterne agachamento, escalador, polichinelo sem salto e sprawl. Descanse 90 s entre ciclos.",10,before=4,leading=14)
+
+
 def make_doc(m,path):
     doc=setup(m)
+    if m.get('twelve'):
+        twelve_weeks(doc,m)
+        doc.save(path)
+        return
     labels=['Flexões','Superman' if m['moves'][1]['id']==1 else 'Anjo reverso','Agachamento','Prancha']
     overview(doc,m,labels)
     for w in range(8):

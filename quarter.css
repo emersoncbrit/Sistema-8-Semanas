@@ -1,0 +1,276 @@
+main.quarter {
+  gap: 16px;
+  justify-content: flex-start;
+  padding: 20px;
+  min-width: 0;
+}
+main.quarter > * {
+  max-width: 100%;
+}
+.quarter .primary {
+  letter-spacing: 0.045em;
+}
+.quarter footer {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+.quarter header {
+  gap: 6px;
+}
+.quarter h1 {
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+.quarter small {
+  letter-spacing: 0.045em;
+}
+.quarter > header small {
+  white-space: normal;
+  text-align: right;
+}
+.quarter .level {
+  margin: 0;
+  align-self: stretch;
+}
+.quarter .level b,
+.quarter .level span {
+  white-space: nowrap;
+}
+.quarter .level span {
+  gap: 5px;
+}
+.quarter .qIntro {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.quarter .qIntro h1 {
+  font-size: clamp(32px, 8vw, 46px);
+}
+.quarter .qIntro svg,
+.quarter .qHero > svg,
+.quarter .qStage > svg {
+  color: #70dbff;
+}
+.quarter .qCard,
+.quarter .qInfo,
+.quarter .qAgenda,
+.quarter .qStage,
+.quarter .qWeeks {
+  width: 100%;
+  background: linear-gradient(146deg, #10294be8, #050d20ed);
+  border: 1px solid #35709e;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border-radius: 4px;
+}
+.quarter .qCard {
+  margin: auto 0;
+  gap: 8px;
+  border-top: 3px solid #38bdf8;
+}
+.quarter .qCard h1 {
+  font-size: clamp(32px, 8vw, 42px);
+}
+.quarter .qCard b {
+  line-height: 1.3;
+}
+.quarter .qCard p,
+.quarter .qInfo p,
+.quarter .qAgenda p {
+  color: #c2d6ef;
+}
+.quarter .qHero,
+.quarter .qStage {
+  display: grid;
+  place-items: center;
+  height: clamp(100px, 21svh, 236px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.quarter .qHero > svg,
+.quarter .qStage > svg {
+  height: 65%;
+  width: auto;
+  max-width: 100%;
+  stroke-width: 1.25;
+}
+.quarter svg.qFigure,
+.quarter .motion,
+.quarter .motion svg {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+.quarter .qInfo,
+.quarter .qAgenda {
+  text-align: left;
+}
+.quarter .qInfo > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  text-align: right;
+}
+.quarter .qInfo b,
+.quarter .qAgenda b {
+  color: #84deff;
+  text-align: left;
+}
+.quarter .qAgenda {
+  padding: 0 12px;
+  gap: 0;
+}
+.quarter .qAgenda details + details {
+  border-top: 1px solid #335474;
+}
+.quarter .qAgenda summary {
+  min-height: 56px;
+  padding: 16px 0;
+  cursor: pointer;
+}
+.quarter .qAgenda summary b {
+  margin-right: 5px;
+}
+.quarter .qAgenda p {
+  padding-bottom: 12px;
+}
+.quarter .qWeeks {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+}
+.quarter .qWeeks div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quarter progress {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+}
+.quarter .qWeeks progress,
+.quarter .level progress {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+.quarter .qWeeks b {
+  color: var(--blue);
+}
+.quarter a.qOutline {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  text-decoration: none;
+}
+.quarter a.qOutline,
+button.qOutline {
+  width: 100%;
+  border: 1px solid #468ac0;
+  background: #0b1a31e6;
+  color: #dcf2ff;
+  border-radius: 6px;
+}
+main.quarter.qSession {
+  min-height: 100dvh;
+  gap: 12px;
+  padding-top: 10px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.quarter.qSession .qStage {
+  height: clamp(130px, 26svh, 300px);
+  padding: 8px;
+}
+.quarter .qTitle {
+  display: grid;
+  gap: 6px;
+}
+.quarter .qAmount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.quarter .qAmount label {
+  width: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.quarter .qAmount input {
+  font:
+    700 48px/1 Rajdhani,
+    sans-serif;
+  text-align: center;
+  margin: 0;
+  width: 100px;
+  color: #77dbff;
+}
+.quarter .qAmount input::placeholder {
+  color: #77dbff;
+  opacity: 1;
+}
+.quarter .qAmount button {
+  border: 1px solid #4c8ac0;
+}
+.quarter .qAmount button[aria-pressed="true"] {
+  background: #123a68;
+}
+.quarter .lens {
+  height: clamp(180px, 34svh, 360px);
+}
+.quarter strong {
+  font:
+    700 clamp(42px, 10svh, 78px)/1 Rajdhani,
+    sans-serif;
+  color: #80dfff;
+}
+main.quarter.qWelcome {
+  justify-content: space-evenly;
+  gap: 20px;
+}
+main.quarter.qWelcome footer {
+  margin-top: 0;
+}
+@media (max-height: 765px), (max-width: 375px) {
+  main.quarter {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .quarter .qInfo,
+  .quarter .qCard {
+    padding: 12px;
+    gap: 8px;
+  }
+  .quarter .qCard h1 {
+    font-size: 30px;
+  }
+  .quarter .qHero {
+    height: clamp(70px, 16svh, 126px);
+  }
+  .quarter .qWeeks {
+    gap: 12px;
+  }
+  .quarter .qWeeks progress {
+    max-width: 50px;
+  }
+  main.quarter.qSession {
+    gap: 9px;
+  }
+  .quarter.qSession .qStage {
+    height: clamp(96px, 20svh, 150px);
+  }
+  .quarter h1 {
+    font-size: 26px;
+  }
+  .quarter .primary {
+    min-height: 56px;
+    font-size: 18px;
+  }
+}

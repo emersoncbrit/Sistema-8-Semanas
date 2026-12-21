@@ -15,8 +15,8 @@ function read(k) {
   }
 }
 function cloudPlan(p) {
-  const { start, logs, seconds, tests, rest, ids, quiz, levels } = p;
-  return { start, logs, seconds, tests, rest, ids, quiz, levels };
+  const { start, logs, seconds, tests, rest, ids, quiz, levels, active12, twelve } = p;
+  return { start, logs, seconds, tests, rest, ids, quiz, levels, active12, twelve };
 }
 let queue = Promise.resolve();
 export function upload(id, p) {
@@ -159,7 +159,7 @@ export default function Account({ App }) {
   return (
     <main className="setup login">
       <header>
-        <ShieldCheck /> SISTEMA / 8 SEMANAS
+        <ShieldCheck /> SISTEMA / 12 SEMANAS
       </header>
       <form onSubmit={submit}>
         <h1>{signup ? "Criar conta" : "Entrar"}</h1>

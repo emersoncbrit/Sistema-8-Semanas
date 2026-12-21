@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 bt="${ANDROID_HOME}/build-tools/35.0.0"
 api="${ANDROID_HOME}/platforms/android-35/android.jar"
 key="${S8_SIGNING_DIR:?Informe a pasta externa com release.p12 e password}"
-out="$PWD/Sistema-8-Semanas.apk"
+out="$PWD/Sistema-12-Semanas.apk"
 work=$(mktemp -d)
 cp -r res "$work/"
 mkdir -p "$work/res/mipmap-xxxhdpi" "$work/classes"

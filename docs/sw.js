@@ -1,5 +1,5 @@
 const root = self.registration.scope;
-const cacheName = "s8-" + root + "-v19";
+const cacheName = "s8-" + root + "-v20";
 const paths = [
   "./",
   "manifest.webmanifest",
@@ -7,6 +7,7 @@ const paths = [
   "icon-512.png",
   "icon-180.png",
   "citadel.svg",
+  "Treinos-12-Semanas.pdf",
 ].map((x) => new URL(x, root).href);
 self.addEventListener("install", (e) =>
   e.waitUntil(
@@ -54,7 +55,7 @@ self.addEventListener("fetch", (e) => {
 });
 self.addEventListener("push", (e) =>
   e.waitUntil(
-    self.registration.showNotification("Sistema 8 Semanas", {
+    self.registration.showNotification("Sistema 12 Semanas", {
       body: "Sua missão de hoje está disponível.",
       icon: root + "icon-192.png",
       tag: "s8-reminder",

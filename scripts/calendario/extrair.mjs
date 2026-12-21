@@ -6,7 +6,13 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { dia, meta, pausa } from "../../progressao.mjs";
 
-const p = JSON.parse(fs.readFileSync(0, "utf8"));
+import { twelveCalendar } from "./doze.mjs";
+const blank=process.argv[2]==="--modelo-12";
+const p=blank ? {} : JSON.parse(fs.readFileSync(0, "utf8"));
+if (blank || p.active12) {
+ fs.writeFileSync(1,JSON.stringify(twelveCalendar(p.twelve,blank)));
+ process.exit(0);
+}
 if (
   !Number.isInteger(p.start) ||
   !p.tests?.[0] ||

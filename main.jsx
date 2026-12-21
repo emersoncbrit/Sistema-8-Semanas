@@ -1,3 +1,6 @@
+import "./style.css";
+import Quarter, { ChoosePlan } from "./Quarter";
+import {startPlan} from "./trimestre.mjs";
 import { Feedback } from "./Indicators";
 import Level from "./Level";
 import { usePrivateSync } from "./PrivateSync";
@@ -28,7 +31,6 @@ import { Lens, Enemy, Quest, MedalShelf } from "./Arena";
 import Motion, { names, tips } from "./ExerciseAnimation";
 import { stats } from "./xp.mjs";
 import { hoje, dia, meta, pausa } from "./progressao.mjs";
-import "./style.css";
 import Pwa from "./Pwa";
 import Account, { db, upload } from "./Account";
 const days = [
@@ -413,9 +415,9 @@ function Progress({ p, s, w, set, go }) {
     </>
   );
 }
-function Photos({ p, set, n }) {
-  let current = Math.min(8, Math.floor((n + 1) / 14) * 2),
-    [pair, B] = use([0, current || 2]),
+function Photos({ p, set, n, marks=[0,2,4,6,8] }) {
+  let current = marks.filter(k=>7*k<=n+1).at(-1),
+    [pair, B] = use([0, current || marks[1]]),
     ref = useRef(),
     [target, H] = use(current),
     [err, E] = use("");
@@ -431,14 +433,14 @@ function Photos({ p, set, n }) {
       set({
         photos: { ...p.photos, [target]: c.toDataURL("image/jpeg", 0.7) },
       });
-      B(target ? [0, target] : [0, 2]);
+      B(target ? [0, target] : [0, marks[1]]);
       E("");
     } catch {
       E("Escolha outra imagem.");
     }
     ref.current.value = "";
   }
-  let options = [0, 2, 4, 6, 8].map((v) => (
+  let options = marks.map((v) => (
     <option value={v} key={v}>
       {v ? "Semana " + v : "Início"}
     </option>
@@ -449,7 +451,7 @@ function Photos({ p, set, n }) {
         <h1>Fotos</h1>
       </header>
       <p>{err || "Fotos privadas. Sincronização opcional em Ajustes."}</p>
-      {Object.values(p.photos).some(Boolean) ? (
+      {marks.some(k=>p.photos[k]) ? (
         <div className="pair">
           {pair.map((v, i) => (
             <div key={i}>
@@ -595,7 +597,7 @@ function App({ account, leave }) {
   }, [left, elapsed, hits, tab, camera, goal, log.since]);
   function set(data, field) {
     const day = hoje() - p.start + 1;
-    if (data.measures && p.start != null && [30,56].includes(day)) {
+    if (!p.active12 && data.measures && p.start != null && [30,56].includes(day)) {
       const record = [...(p.checkpoints?.[day] || [])];
       data.measures[w]?.forEach((value,i) => {
         if (i === field) record[i] = value;
@@ -646,7 +648,7 @@ function App({ account, leave }) {
     return () => clearInterval(a);
   }, []);
   useEffect(() => {
-    if (setup) return;
+    if (setup || p.active12) return;
     go(0);
     if (!forecast && !message && n < 56 && !log.done && !log.rest)
       M("[SISTEMA] Missão diária disponível");
@@ -669,7 +671,7 @@ function App({ account, leave }) {
       M("Sem problema, retome hoje");
     if (i < 0 && !log.done && n < 56) logs[n] = { ...log, done: true };
     set({ logs });
-  }, [n, setup]);
+  }, [n, setup, p.active12]);
   useEffect(() => {
     if (message) {
       let a = setTimeout(() => M(""), 3000);
@@ -712,8 +714,8 @@ function App({ account, leave }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
   function reset() {
-    if (confirm("Reiniciar e apagar os dados deste ciclo, incluindo fotos?")) {
-      set(fresh());
+    if (confirm(p.twelve ? "Reiniciar e apagar os dois planos, incluindo fotos?" : "Reiniciar e apagar os dados deste ciclo, incluindo fotos?")) {
+      set({...fresh(),twelve:null,active12:false,classic:false});
       go(0);
     }
   }
@@ -760,6 +762,7 @@ function App({ account, leave }) {
                     rest: p.rest,
                     seconds: p.seconds,
                     photos: p.photos,
+                    checkpoints:Object.fromEntries(Object.entries(p.checkpoints||{}).filter(([k])=>k.startsWith("q"))),
                     quiz: {
                       variants: {0:p.ids},
                       provided: p.quiz?.final || p.quiz?.provided,
@@ -992,6 +995,23 @@ function App({ account, leave }) {
       </>
     );
   }
+  function begin12(){
+    const first=p.start==null;
+    set({
+      ...(first?{start:hoje(),step:null,tests:{0:defaults}}:{}),
+      active12:true,
+      twelve:p.twelve||{...startPlan(hoje()),hasClassic:!first}
+    });
+    show(false);go(0);
+  }
+  if(p.active12 && p.twelve) return <Quarter {...{p,set,tab,go,account,privateSync,download,Photos,error,sync}} leave={async()=>{
+    if(await flushPrivate()||confirm("Sincronização pendente. Sair mesmo assim?")) leave();
+  }}/>;
+  if((p.start==null && !p.step && !p.classic) || forecast==="choose")
+    return <ChoosePlan begin={begin12} returning={p.start!=null} classic={()=>{
+      if(p.start==null)set({classic:true});
+      show(false);
+    }}/>;
   return (
     <>
       <main
@@ -1066,6 +1086,7 @@ function App({ account, leave }) {
               </button>
             </header>
             <button onClick={() => show("edit")}>Ajustar quiz</button>
+            <button className="qOutline" onClick={()=>p.twelve ? begin12() : show("choose")}>{p.twelve?"Continuar plano de 12 semanas":"Plano de 12 semanas"}</button>
             <button onClick={()=>show("level")}>Mudar nível do treino</button>
             {privateSync}
             <Sound />

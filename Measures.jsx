@@ -10,11 +10,11 @@ const groups = [
 const unit = i => i === 0 ? "kg" : i === 3 ? "%" : "cm";
 const number = value => Number(String(value).replace(",", "."));
 
-export function Measures({p, set, week = 0}) {
+export function Measures({p, set, week = 0, label}) {
   const row = p.measures[week] || [];
   return <details className="bodyData">
     <summary>Medidas atuais (opcional)</summary>
-    <p>Semana {week + 1} · Sincronização opcional em Ajustes. Se não souber algum valor, deixe em branco.</p>
+    <p>{label || "Semana " + (week+1)} · Sincronização opcional em Ajustes. Se não souber algum valor, deixe em branco.</p>
     {groups.map(([group, ...fields], g) => (
       <fieldset key={group}>
         <legend>{group}</legend>

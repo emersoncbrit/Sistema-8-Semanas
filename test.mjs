@@ -17,6 +17,7 @@ try {
   });
   await p.goto("http://localhost:8077");
   await p.getByText("Continuar sem conta").click();
+  await p.getByText("Plano clássico de 8 semanas").click();
   let tap = (name) => p.getByRole("button", { name, exact: true }).tap();
   async function shot(x) {
     await p.waitForTimeout(180);

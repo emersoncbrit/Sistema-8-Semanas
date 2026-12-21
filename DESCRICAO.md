@@ -1,4 +1,18 @@
-# Sistema 8 Semanas
+# Sistema 12 Semanas
+
+O app organiza 84 dias de treino em casa com o peso do corpo. Quem já começou as oito semanas pode abrir **Ajustes → Plano de 12 semanas → Iniciar 12 semanas**. O plano anterior continua disponível com seus registros e datas originais. Para consultá-lo, use **Ajustes → Voltar ao plano de 8 semanas**.
+
+## Como funciona o novo ciclo
+
+Em **Hoje**, toque em **Começar treino**. A tela mostra uma etapa de cada vez. Confira a demonstração, registre a quantidade realizada e toque em **Feito**. Os intervalos têm cronômetro e podem ser pausados. Se sair durante o treino, volte em **Continuar** no mesmo dia.
+
+Nas segundas, faça Força A para pernas, peito e ombros. Na terça, pratique boxe no ar, sem contato. A quarta é de recuperação leve. Na quinta, Força B trabalha costas, glúteos e abdômen. Na sexta, o circuito C alterna os movimentos a cada volta. No sábado, escolha entre caminhada, Tabata adaptado ou descanso. Domingo é de descanso.
+
+O ciclo começa no dia da ativação e segue os dias da semana. São 48 sessões principais e 12 sábados opcionais. Os intervalos e as metas mudam a cada quatro semanas. Em **Ajustes**, escolha a intensidade e a pausa dos próximos treinos. Comece leve se precisar, mantenha o movimento controlado e pare se sentir dor.
+
+Em **Progresso**, acompanhe as sessões por semana e o radar de conclusões por modalidade. Se quiser, registre flexões, agachamentos em um minuto e prancha no início e nas semanas 4, 8 e 12. O app mostra a diferença em relação ao primeiro registro. Fotos e medidas são opcionais e a sincronização privada depende da sua autorização.
+
+## Plano clássico de 8 semanas
 
 O Sistema 8 Semanas é um aplicativo de treino em casa que transforma cada sessão em uma missão de RPG. Você pratica quatro movimentos com o peso do corpo e acompanha a evolução em séries concluídas, repetições e tempo de prancha.
 

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node trimester-test.mjs && node tracking-test.mjs && node cycle-test.mjs && node level-test.mjs",
     "build": "vite build",
     "dev": "vite"
   },

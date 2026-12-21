@@ -137,7 +137,7 @@ export default function Pwa({ db, id, enter }) {
       A(time);
       H("Lembrete ativo nos dias de treino.");
       await reg
-        .showNotification("Sistema 8 Semanas", {
+        .showNotification("Sistema 12 Semanas", {
           body: "Lembrete ativado para " + time,
           icon: "./icon-192.png",
           tag: "s8-test",

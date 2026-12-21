@@ -100,10 +100,10 @@ export function usePrivateSync(db, account, p, set) {
     s.current = p;
     if (!account.id || !s.meta.on || prev === p) return;
     if (s.applied && s.applied === p.photos) { s.applied = null; return; }
-    if (prev.photos === p.photos && prev.measures === p.measures && prev.start === p.start) return;
+    if (prev.photos === p.photos && prev.measures === p.measures && prev.checkpoints === p.checkpoints && prev.start === p.start) return;
     save({...s.meta,dirty:true});
     if (s.busy) s.again = true;
-    else if (prev.measures !== p.measures && p.start != null) {
+    else if ((prev.measures !== p.measures || prev.checkpoints !== p.checkpoints) && p.start != null) {
       clearTimeout(s.timer);
       report("Salvando medidas…");
       s.timer = setTimeout(sync,600);
