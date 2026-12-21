@@ -35,3 +35,5 @@ Na reavaliação, o app compara as respostas do início e do fim em repetições
 Não estima peso, percentual de gordura, massa muscular nem aparência. A câmera acompanha movimentos e tempo. Peso e cintura são registros manuais opcionais e não participam da projeção. O quiz não prevê o desempenho máximo futuro.
 
 Em Ajustes → Ajustar quiz, altere as quatro referências e toque em Ver estimativa. O aplicativo salva os valores válidos automaticamente e simula um ciclo completo sem modificar o treino, o histórico ou a comparação entre os testes inicial e final.
+
+Em Medidas atuais, no início ou em Ajustes → Ajustar quiz, você pode preencher 17 campos opcionais. Os registros semanais ficam neste dispositivo, sem sincronização com a conta. Na estimativa, abra Últimas medidas para conferir o valor mais recente de cada campo e a semana do registro. Peso e cintura também aparecem em Progresso.

@@ -1,3 +1,4 @@
+import { Measures } from "./Measures";
 import { Forecast } from "./Forecast";
 import { Sound, cue } from "./Sound";
 import React, { useState as use, useEffect, useRef } from "react";
@@ -89,7 +90,7 @@ function Days({ p, set }) {
     </div>
   );
 }
-function EditQuiz({ p, set, show }) {
+function EditQuiz({ p, set, show, week }) {
   const [values, change] = use(() => (p.quiz?.adjusted || p.tests[0]).map(String));
   return <>
     <section className="forecast quizEdit">
@@ -107,6 +108,7 @@ function EditQuiz({ p, set, show }) {
           }} />
         </label>
       ))}
+      <Measures p={p} set={set} week={week} />
       {!values.every(Boolean) && <p>Preencha os quatro campos com valores de 1 a 999.</p>}
     </section>
     <Action disabled={!values.every(Boolean)} onClick={() => show("estimate")}>Ver estimativa</Action>
@@ -162,7 +164,7 @@ function Setup({ p, set, notify, show }) {
       tests: { 0: defaults.map((v, i) => +a[i] || v) },
       answers: [],
     });
-    if (provided.some(Boolean)) show(true);
+    if (provided.some(Boolean) || p.measures[0]?.some(Boolean)) show(true);
   }
   function next(skip) {
     let a = [...answers];
@@ -195,7 +197,7 @@ function Setup({ p, set, notify, show }) {
             <p>Responda a quatro perguntas para estimar seu treino.</p>
           </div>
           <Days {...{ p, set }} />
-          <p className="hint">Mude os dias em Ajustes. Pare se sentir dor.</p>
+          <Measures p={p} set={set} />
         </>
       ) : (
         <>
@@ -1012,7 +1014,7 @@ function App({ account, leave }) {
         {setup ? (
           <Setup {...{ p, set, notify: M, show }} />
         ) : tab === 1 && forecast === "edit" ? (
-          <EditQuiz {...{ p, set, show }} />
+          <EditQuiz week={w} {...{ p, set, show }} />
         ) : tab === 1 && forecast === "estimate" ? (
           <>
             <Forecast p={p} estimateOnly />

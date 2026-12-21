@@ -11,6 +11,12 @@ try {
   const tap = (name) => page.getByRole("button", { name, exact: true }).click();
   await page.goto("http://localhost:8077");
   await tap("Continuar sem conta");
+  await page.locator(".bodyData summary").click();
+  await page.getByLabel("Peso atual (kg)").fill("70,5");
+  await page.getByLabel("Altura (cm)").fill("170");
+  await page.getByLabel("Gordura corporal (%)").fill("20,2");
+  await page.getByLabel("Quadril (cm)").fill("90");
+  await page.locator(".bodyData summary").click();
   await tap("Próximo");
   for (const [i, v] of [10, 12, 16, 30].entries()) {
     await page.locator("input").fill(String(v));
@@ -25,6 +31,9 @@ try {
   await tap("Progresso");
   await page.getByLabel("Gráfico").selectOption({ label: "Quiz e estimativa" });
   assert.equal(await page.locator(".forecast article").count(), 4);
+  await page.locator(".bodyData summary").click();
+  const summary = await page.locator(".bodyData").innerText();
+  for (const v of ["70,5 kg", "170 cm", "20,2 %", "90 cm"]) assert.ok(summary.includes(v));
   await tap("Hoje");
   await page.clock.fastForward(56 * 86400000);
   await tap("Refazer teste");

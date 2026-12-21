@@ -1,3 +1,4 @@
+import { Summary } from "./Measures";
 import React from "react";
 import { meta, dia } from "./progressao.mjs";
 import { names } from "./ExerciseAnimation";
@@ -62,6 +63,7 @@ export function Forecast({ p, estimateOnly = false }) {
           ? "— indica resposta pulada. Compare apenas testes na mesma variação."
           : "Estimativa para 40 treinos sem reajustes. A semana 8 é de recuperação. Seu desempenho pode variar."}
       </p>
+      <Summary p={p} />
     </section>
   );
 }
