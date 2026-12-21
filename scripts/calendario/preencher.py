@@ -1,0 +1,47 @@
+"""Adiciona navegação e campos ao calendário já convertido em PDF."""
+import sys
+from pathlib import Path
+import fitz
+
+
+def go(page, rect, target):
+    page.insert_link({'kind':fitz.LINK_GOTO,'from':fitz.Rect(rect),'page':target,'to':fitz.Point(0,0)})
+
+
+def interactive(source,output):
+    with fitz.open(source) as doc:
+        if len(doc)!=9:
+            raise ValueError('Confira a paginação após a conversão. Use uma página por semana.')
+        doc.set_toc([[1,'Calendário de treinos',1]]+[[1,f'Semana {w}',w+1] for w in range(1,9)])
+        for w,page in enumerate(doc):
+            tables=page.find_tables().tables
+            for rect in page.search_for('sistema-8-semanas.vercel.app'):
+                page.insert_link({'kind':fitz.LINK_URI,'from':rect,'uri':'https://sistema-8-semanas.vercel.app/'})
+            if w==0:
+                for i,row in enumerate(tables[0].rows[1:9],1):
+                    go(page,row.bbox,i)
+                continue
+            for rect in page.search_for('SISTEMA 8 SEMANAS'):
+                go(page,rect,0)
+            diary=next(t for t in tables if t.col_count==5)
+            values=diary.extract()
+            for j,row in enumerate(diary.rows[1:],1):
+                for i,box in enumerate(row.cells[1:],1):
+                    if values[j][i]:
+                        continue
+                    field=fitz.Widget()
+                    field.field_type=fitz.PDF_WIDGET_TYPE_TEXT
+                    field.field_name=f'semana_{w}_treino_{j}_exercicio_{i}'
+                    field.field_label=f'{values[j][0]} - {values[0][i]} - 3 séries'
+                    field.text_font='Helv'
+                    field.text_fontsize=10
+                    field.text_maxlen=16
+                    field.text_color=[0.06,0.17,0.31]
+                    field.rect=fitz.Rect(box)+(4,3,-4,-3)
+                    field.border_width=0
+                    page.add_widget(field)
+        doc.save(output,deflate=True,garbage=3)
+
+
+if __name__=='__main__':
+    interactive(Path(sys.argv[1]),Path(sys.argv[2]))
