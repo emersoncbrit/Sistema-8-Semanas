@@ -25,6 +25,7 @@ import {
   kindAt,
   phaseAt,
   routine,
+  useTotals,
   prescription,
   boxRounds,
   blocks,
@@ -48,7 +49,7 @@ const primary = (label, click) => (
     <ArrowRight size={20} />
   </button>
 );
-const phaseLine = (kind, phase, pace) => {
+const phaseLine = (kind, phase, pace, totals = true) => {
   if (kind === "boxing")
     return (
       boxRounds(phase, pace) +
@@ -59,7 +60,14 @@ const phaseLine = (kind, phase, pace) => {
     return blocks(phase, pace) + " ciclos de 4 min · 20 s / 10 s";
   if (kind === "walk") return pace === "light" ? "10 minutos" : "20 minutos";
   if (!required(kind)) return subtitle[kind];
-  const r = routine(kind, phase, pace);
+  const r = routine(kind, phase, pace, totals);
+  if (r[0]?.total)
+    return (
+      r[0].total +
+      " rep. por exercício · " +
+      r[0].sets +
+      (kind === "c" ? " voltas" : " séries")
+    );
   return (
     r.length +
     " exercícios · " +
@@ -149,7 +157,7 @@ function Agenda({ q, n, back }) {
                 {titles[kind]}
                 {log?.done ? " ✓" : d === n ? " · Hoje" : ""}
               </summary>
-              <p>{phaseLine(kind, phase, pace)}</p>
+              <p>{phaseLine(kind, phase, pace, useTotals(log))}</p>
               {["a", "b", "c"].includes(kind) && (
                 <p>
                   Aquecimento de 5 min ·{" "}
@@ -161,7 +169,7 @@ function Agenda({ q, n, back }) {
                   s entre {kind === "c" ? "voltas" : "séries"}.
                 </p>
               )}
-              {routine(kind, phase, pace).map((m) => (
+              {routine(kind, phase, pace, useTotals(log)).map((m) => (
                 <p key={m.id}>
                   {m.name} · {prescription(m)} {m.note}
                 </p>
@@ -304,7 +312,13 @@ const SessionHistory = React.memo(function SessionHistory({ q }) {
         .reverse()
         .filter(([, l]) => l.done)
         .map(([i, l]) => {
-          const plan = session(l.kind, phaseAt(+i), l.pace, l.pause);
+          const plan = session(
+            l.kind,
+            phaseAt(+i),
+            l.pace,
+            l.pause,
+            useTotals(l),
+          );
           return (
             <details key={i}>
               <summary>
@@ -488,9 +502,9 @@ function Level12({ q, update }) {
           value={q.pace}
           onChange={(e) => update({ pace: e.target.value })}
         >
-          <option value="light">Leve · menos séries e repetições</option>
-          <option value="base">Padrão · início da faixa</option>
-          <option value="extra">Avançada · limite da faixa</option>
+          <option value="light">Leve · 50 repetições</option>
+          <option value="base">Por fase · 50, 80 e 100</option>
+          <option value="extra">Avançada · 100 repetições</option>
         </select>
       </label>
       <label>
@@ -507,8 +521,8 @@ function Level12({ q, update }) {
         </select>
       </label>
       <p>
-        Na fase 1 e entre voltas, a pausa mínima é de 60 s. A sessão em
-        andamento mantém os ajustes anteriores.
+        Total por exercício, somando os dois lados. Registre menos se precisar.
+        As mudanças valem para os próximos treinos.
       </p>
     </>
   );
@@ -538,8 +552,8 @@ export default function Quarter({
     kind = log?.kind || (base === "optional" ? choice : base);
   const pace = log?.pace || q.pace;
   const steps = useMemo(
-    () => session(kind, phase, pace, log?.pause || q.pause),
-    [kind, phase, pace, log?.pause, q.pause],
+    () => session(kind, phase, pace, log?.pause || q.pause, useTotals(log)),
+    [kind, phase, pace, log?.pause, q.pause, log?.repPlan],
   );
   const stage = steps[log?.pos || 0];
   const ended =
@@ -556,7 +570,13 @@ export default function Quarter({
   }, [n, tab]);
   function begin() {
     if (!log)
-      commit(openStep({ kind, pace, pause: q.pause, records: {} }, steps, 0));
+      commit(
+        openStep(
+          { kind, pace, pause: q.pause, records: {}, repPlan: 1 },
+          steps,
+          0,
+        ),
+      );
     else if (log.until)
       commit({
         ...log,
@@ -580,7 +600,7 @@ export default function Quarter({
         : log?.skipped
           ? "Descanso"
           : titles[log?.kind || base];
-    const preview = routine(kind, phase, pace);
+    const preview = routine(kind, phase, pace, useTotals(log));
     const shown = preview.length
       ? preview[0]
       : steps.find((step) => step.id) || stage;
@@ -635,7 +655,9 @@ export default function Quarter({
           )}
           {!finished && !rest && !log?.done && (
             <b>
-              {log ? "A seguir · " + stage.name : phaseLine(kind, phase, pace)}
+              {log
+                ? "A seguir · " + stage.name
+                : phaseLine(kind, phase, pace, useTotals(log))}
             </b>
           )}
           {rest && !finished && <p>O descanso preserva a sequência.</p>}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
-import { ArrowLeft, Camera, Check, Pause, Play } from "lucide-react";
-import { Lens } from "./Arena";
+import { ArrowLeft, Check, Pause, Play } from "lucide-react";
+import { formatSets } from "./repeticoes.mjs";
 import { cue } from "./Sound";
 import { clock, titles } from "./trimestre.mjs";
 import QuarterMotion from "./QuarterMotion";
@@ -19,8 +19,7 @@ export function openStep(log, steps, pos) {
 export default function QuarterSession({ steps, log, commit, back }) {
   const step = steps[log.pos],
     next = steps[log.pos + 1];
-  const [camera, cam] = useState(false),
-    [amount, edit] = useState(log.holdTarget ? String(log.holdTarget) : ""),
+  const [amount, edit] = useState(log.holdTarget ? String(log.holdTarget) : ""),
     [help, hint] = useState(false);
   const left = log.until
     ? Math.max(0, Math.ceil((log.until - Date.now()) / 1000))
@@ -105,18 +104,16 @@ export default function QuarterSession({ steps, log, commit, back }) {
         </small>
         <h1>{step.name}</h1>
       </div>
-      {camera ? (
-        <Lens
-          id={step.camera}
-          add={(v) => edit((a) => String(Math.min(step.target, +a + v)))}
-          stop={() => cam(false)}
-        />
-      ) : (
-        <div className="qStage">
-          <QuarterMotion step={step} />
-        </div>
+      <div className="qStage">
+        <QuarterMotion step={step} />
+      </div>
+      {step.targets && (
+        <p className="qSplit">
+          {step.total} no total · {formatSets(step.targets)}
+          {step.perSide ? " por " + step.unit : ""}
+        </p>
       )}
-      {(help || timer || step.camera == null) && (
+      {(help || timer) && (
         <p>{rest ? "Respire. Volte quando se sentir pronto." : step.hint}</p>
       )}
       {step.note && <small>{step.note}</small>}
@@ -136,23 +133,11 @@ export default function QuarterSession({ steps, log, commit, back }) {
             />
             {hold ? "segundos" : "repetições"}
           </label>
-          {step.camera != null && (
-            <button
-              aria-label={camera ? "Usar contagem manual" : "Ativar câmera"}
-              aria-pressed={camera}
-              onClick={() => {
-                cam(!camera);
-                if (!camera) edit("0");
-              }}
-            >
-              <Camera />
-            </button>
-          )}
         </div>
       )}
       {timer && next && <p>A seguir · {next.name}</p>}
       <footer>
-        {(timer || hold) && !camera && (
+        {(timer || hold) && (
           <button
             className={timer && !prep && !rest ? "primary" : "qOutline"}
             disabled={!timer && !number && !log.until && !paused}

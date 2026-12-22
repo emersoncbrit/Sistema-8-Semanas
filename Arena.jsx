@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from "react";
-import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
-import { tracker } from "./tracking.mjs";
+import React from "react";
+import {targetsFor} from "./progressao.mjs";
+import {sumSets} from "./repeticoes.mjs";
 import {
   Shield,
   Check,
@@ -13,212 +13,6 @@ import {
   Clock,
   Activity,
 } from "lucide-react";
-const bonds = [
-  [11, 12],
-  [11, 13],
-  [13, 15],
-  [12, 14],
-  [14, 16],
-  [11, 23],
-  [12, 24],
-  [23, 24],
-  [23, 25],
-  [25, 27],
-  [24, 26],
-  [26, 28],
-];
-export function Lens({ id, add, stop }) {
-  const ref = useRef(),
-    overlay = useRef(),
-    plus = useRef(add),
-    close = useRef(stop),
-    [attempt, retry] = useState(0),
-    [failed, fail] = useState(false),
-    [hint, H] = useState("Preparando câmera…");
-  plus.current = add;
-  close.current = stop;
-  useEffect(() => {
-    fail(false);
-    H("Preparando câmera…");
-    let timer,
-      stage = "camera";
-    let stopped = false,
-      stream,
-      detector,
-      frame,
-      last = -1,
-      prev = 0;
-    const exit = () => {
-      stopped = true;
-      clearTimeout(timer);
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((t) => t.stop());
-      detector?.close();
-      detector = null;
-    };
-    function error(msg) {
-      if (stopped) return;
-      exit();
-      fail(true);
-      H(msg);
-    }
-    function watchdog(ms, msg) {
-      clearTimeout(timer);
-      timer = setTimeout(() => error(msg), ms);
-    }
-    const back = () => {
-      if (document.hidden && stream && !stopped) {
-        exit();
-        close.current();
-      }
-    };
-    document.addEventListener("visibilitychange", back);
-    async function init() {
-      try {
-        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
-          return error("Abra o app por HTTPS no Safari ou Chrome.");
-        watchdog(30000, "A câmera não respondeu. Confira a permissão.");
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: {
-              facingMode: { ideal: "user" },
-              width: { ideal: 640 },
-              height: { ideal: 480 },
-            },
-          });
-        } catch (e) {
-          if (
-            stopped ||
-            !["OverconstrainedError", "NotFoundError", "AbortError"].includes(
-              e.name,
-            )
-          )
-            throw e;
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-          });
-        }
-        if (stopped) return exit();
-        let v = ref.current;
-        const track = stream.getVideoTracks()[0];
-        if (!track) return error("Câmera não encontrada.");
-        track.onended = () => error("A câmera foi interrompida.");
-        v.muted = true;
-        v.playsInline = true;
-        v.srcObject = stream;
-        watchdog(10000, "Não foi possível iniciar o vídeo.");
-        await v.play();
-        if (stopped) return;
-        stage = "model";
-        watchdog(
-          45000,
-          "Detector indisponível. Confira a internet e tente novamente.",
-        );
-        H("Carregando detector local…");
-        const files = await FilesetResolver.forVisionTasks(
-          new URL("./pose", document.baseURI).href,
-        );
-        if (stopped) return;
-        detector = await PoseLandmarker.createFromOptions(files, {
-          baseOptions: {
-            modelAssetPath: new URL("./pose/pose.task", document.baseURI).href,
-          },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        });
-        if (stopped) return exit();
-        watchdog(7000, "Sem imagem. Feche outros apps que usam a câmera.");
-        const calc = tracker(id),
-          canvas = overlay.current,
-          ctx = canvas.getContext("2d");
-        function tick(now) {
-          if (stopped) return;
-          frame = requestAnimationFrame(tick);
-          if (now - prev < 75 || last === v.currentTime || v.readyState < 2)
-            return;
-          if (!v.videoWidth || !v.videoHeight) return;
-          watchdog(5500, "Vídeo interrompido. Tente novamente.");
-          prev = now;
-          last = v.currentTime;
-          try {
-            const W = v.videoWidth,
-              L = v.videoHeight;
-            if (canvas.width !== W || canvas.height !== L) {
-              canvas.width = W;
-              canvas.height = L;
-            } else ctx.clearRect(0, 0, W, L);
-            const pts = detector
-              .detectForVideo(v, now)
-              .landmarks[0]?.map((a) => ({
-                ...a,
-                x: a.x * W,
-                y: a.y * L,
-                visibility: a.x > 1 || a.y > 1 ? 0 : a.visibility,
-              }));
-            const result = calc(pts, now);
-            ctx.strokeStyle = "#39bfff";
-            ctx.lineWidth = W / 170;
-            ctx.fillStyle = "white";
-            if (pts)
-              for (const [i, j] of bonds) {
-                const a = pts[i],
-                  b = pts[j];
-                if (Math.min(a.visibility, b.visibility) < 0.55) continue;
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
-                for (let point of [a, b]) {
-                  ctx.beginPath();
-                  ctx.arc(point.x, point.y, W / 125, 0, 2 * Math.PI);
-                  ctx.fill();
-                }
-              }
-            canvas.parentNode.style.setProperty(
-              "--depth",
-              result.depth * 100 + "%",
-            );
-            H(result.hint);
-            if (result.inc) plus.current(result.inc);
-          } catch {
-            error("Detector interrompido. Tente novamente.");
-          }
-        }
-        frame = requestAnimationFrame(tick);
-      } catch (e) {
-        error(
-          stage === "model"
-            ? "Falha no detector. Verifique a conexão."
-            : {
-                NotAllowedError: "Libere a câmera nas permissões do site.",
-                NotReadableError: "Feche outros apps que usam a câmera.",
-                NotFoundError: "Nenhuma câmera foi encontrada.",
-                SecurityError: "Abra o link diretamente no navegador.",
-              }[e.name] || "Não foi possível abrir a câmera.",
-        );
-      }
-    }
-    init();
-    return () => {
-      exit();
-      document.removeEventListener("visibilitychange", back);
-    };
-  }, [id, attempt]);
-  return (
-    <div className="lens">
-      <video muted autoPlay playsInline ref={ref} />
-      <canvas ref={overlay} />
-      <div aria-live="polite" className={failed ? "fault" : ""}>
-        {hint}
-        {failed && (
-          <button onClick={() => retry((x) => x + 1)}>Tentar novamente</button>
-        )}
-      </div>
-    </div>
-  );
-}
 export function Enemy({ i, n, goal, hits }) {
   const left = Math.max(0, goal - hits);
   return (
@@ -259,7 +53,7 @@ export function Enemy({ i, n, goal, hits }) {
     </div>
   );
 }
-export function Quest({ p, n, log, names, meta }) {
+export function Quest({ p, n, log, names }) {
   return (
     <div className="quest">
       <header>
@@ -279,7 +73,7 @@ export function Quest({ p, n, log, names, meta }) {
             <p>
               {a.length === 3
                 ? "Feito"
-                : 3 - a.length + " × " + meta(p, n, i) + (i === 3 ? " s" : "")}
+                : sumSets(targetsFor(p,n,i).slice(a.length)) + (i === 3 ? " s" : " rep.")}
             </p>
           </div>
         );

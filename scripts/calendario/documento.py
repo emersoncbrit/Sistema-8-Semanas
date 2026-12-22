@@ -26,7 +26,7 @@ WEEKNOTES = [
     ('O primeiro treino', 'Compare a meta com o que conseguiu fazer em cada série. Use a quantidade registrada no aplicativo para acompanhar seu progresso.'),
     ('Ajuste de dificuldade', 'Ao terminar cada exercício, avalie o esforço no app. A resposta pode mudar a meta da semana seguinte.'),
     ('Qualidade das séries', 'Ao concluir o treino, registre se manteve a técnica nas 12 séries. Pare se sentir dor e descanse se precisar.'),
-    ('Semana de recuperação', 'O sistema reduz a base de cada exercício em 20% antes de arredondar os valores. Mantenha as pausas mesmo com a redução.'),
+    ('Semana de recuperação', 'O plano usa 50 repetições no total e reduz a duração da prancha. Mantenha as pausas mesmo com a redução.'),
     ('Retomada após a recuperação', 'O sistema retoma a progressão a partir da semana anterior. Se você refez o teste, confira a nova meta em Hoje.'),
     ('Pausas e recuperação', 'Se precisar de mais tempo entre séries, ajuste a pausa em Ajustes. Registre como se sentiu ao concluir a sessão.'),
     ('Preparação para a reavaliação', 'Anote as repetições e o tempo de cada série. Para comparar os testes, mantenha a mesma variação de cada exercício.'),
@@ -212,7 +212,7 @@ def overview(doc,m,labels):
         text(p,f"{i+1}.  {move['name']}",11,NAVY,True)
         text(p,'\n'+'. '.join(move['tips'])+'.',10,MUTED)
     a,b,c,d=m['refs']
-    paragraph(doc,f'O sistema calculou as primeiras metas com 65% das referências iniciais ({a} flexões, {b} repetições de {labels[1]}, {c} agachamentos e {d} s de prancha), arredondando para cima. As semanas 4 e 8 são de recuperação.',10,MUTED,before=9,leading=14)
+    paragraph(doc,f'O plano distribui o total de cada exercício em três séries. A prancha usa o tempo de referência de {d} s. As semanas 4 e 8 são de recuperação.',10,MUTED,before=9,leading=14)
     paragraph(doc,'Confira as metas atualizadas na tela Hoje. Se sentir dor, pare o exercício.',10,BLUE,True,before=5,leading=14)
 
 
@@ -240,8 +240,9 @@ def weekly(doc,m,w,labels):
             continue
         cell(c[2],f"{d['number']:02}",PALE,11,BLUE,True)
         for i,g in enumerate(d['goal']):
-            p=cell(c[3+i],f'3 × {g}'+(' s' if i==3 else ''),bg,12,NAVY,True)
-            text(p,f'\n{3*g} '+('s' if i==3 else 'rep.'),9.5,MUTED)
+            split=f'3 × {g[0]}' if len(set(g))==1 else '+'.join(map(str,g))
+            p=cell(c[3+i],split+(' s' if i==3 else ''),bg,10,NAVY,True)
+            text(p,f'\n{sum(g)} '+('s' if i==3 else 'rep.'),9.5,MUTED)
     heading(doc,'Registro das séries',13)
     paragraph(doc,'Separe as três séries com barras (5 / 5 / 5). Para a prancha, anote os segundos.',10,MUTED,after=6,leading=14)
     diary=table(doc,[69,106,113,126,109],[24]+[29]*len(training))
@@ -275,7 +276,7 @@ def twelve_weeks(doc,model):
         for j,v in enumerate([str(i+1),period,w['phase'],'___ / 4' if blank else f'{total} / 4']):
             cell(t.cell(i+1,j),v,PALE if j==0 else GRAY if i%2 else WHITE,10,BLUE if j==0 else INK,j==0)
     heading(doc,'Como usar o plano')
-    paragraph(doc,'Faça os movimentos com o peso do corpo. Use a parede para a flexão apoiada. Na rosca, uma mão oferece resistência suave ao outro braço. Reduza o ritmo se precisar e interrompa o movimento se sentir dor.',10.5,leading=15)
+    paragraph(doc,'O plano padrão divide 50, 80 e 100 repetições por exercício nas três fases. Some os dois lados em movimentos unilaterais. A prancha e os intervalos usam tempo. Registre menos repetições se precisar e pare se sentir dor.',10.5,leading=15)
     heading(doc,'Avaliações opcionais')
     paragraph(doc,'Compare o mesmo movimento em cada avaliação. Registre apenas as repetições e os segundos que conseguiu manter com boa técnica.',10.5,MUTED,after=6,leading=15)
     t=table(doc,[183,85,85,85,85],[24,23,23,23])

@@ -1,7 +1,8 @@
 import { Results } from "./Results";
 import { Summary } from "./Measures";
 import React from "react";
-import { meta, dia } from "./progressao.mjs";
+import {formatSets,sumSets} from "./repeticoes.mjs";
+import { targetsFor, dia } from "./progressao.mjs";
 import { names } from "./ExerciseAnimation";
 
 
@@ -49,25 +50,21 @@ export function Forecast({ p, estimateOnly = false, openPhotos }) {
       <p>
         {final
           ? "Teste inicial → teste final"
-          : `Metas por série · treino 1 → treino ${week * 5} de 40`}
+          : `Total por exercício · treino 1 → treino ${week * 5} de 40`}
       </p>
       {p.ids.map((id, i) => {
         const unit = i === 3 ? "s" : "rep.";
-        const total = days.slice(0,final ? 40 : week*5).reduce((sum, d) => sum + 3 * meta(plan, d, i), 0);
+        const total = days.slice(0,final ? 40 : week*5).reduce((sum, d) => sum + sumSets(targetsFor(plan, d, i)), 0);
         const initial = p.quiz?.provided?.[i] === false ? "—" : p.tests[0][i];
         const last = p.quiz?.final?.[i] === false ? "—" : final?.[i];
         return (
           <article key={id}>
             <b>{names[id]}</b>
             <span>
-              {final ? initial : meta(plan, days[0], i)} →{" "}
+              {final ? initial : sumSets(targetsFor(plan, days[0], i))} →{" "}
               {final
                 ? last
-                : meta(
-                    plan,
-                    end,
-                    i,
-                  )}{" "}
+                : sumSets(targetsFor(plan, end, i))}{" "}
               {unit}
             </span>
             <div>
@@ -78,7 +75,7 @@ export function Forecast({ p, estimateOnly = false, openPhotos }) {
                     ? "Quiz"
                     : "Referência")}
               {!final && " · " + reference[i] + " " + unit + " · "}Total previsto · {i === 3 ? Math.floor(total/60)+" min "+total%60+" s" : total.toLocaleString("pt-BR")+" rep."}
-              {!final && <div>Treino {week*5} · 3 séries de {meta(plan,end,i)} {unit}</div>}
+              {!final && <div>Treino {week*5} · {formatSets(targetsFor(plan,end,i))} {unit}</div>}
             </div>
           </article>
         );
@@ -86,7 +83,7 @@ export function Forecast({ p, estimateOnly = false, openPhotos }) {
       <p>
         {final
           ? "— indica resposta pulada. Compare apenas testes na mesma variação."
-          : `Simulação com a mesma dificuldade em todos os treinos. Nas semanas 4 e 8, as metas diminuem para recuperação. O plano não prevê mudanças na aparência.`}
+          : `Simulação com a mesma dificuldade em todos os treinos. Nas semanas 4 e 8, o plano prioriza a recuperação. O plano não prevê mudanças na aparência.`}
       </p>
       <Summary p={p} />
       <button onClick={openPhotos}>Comparar fotos reais</button>

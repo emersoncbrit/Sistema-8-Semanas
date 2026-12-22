@@ -6,6 +6,10 @@ O app organiza 84 dias de treino em casa com o peso do corpo. Quem já começou 
 
 Em **Hoje**, toque em **Começar treino**. A tela mostra uma etapa de cada vez. Confira a demonstração, registre a quantidade realizada e toque em **Feito**. Os intervalos têm cronômetro e podem ser pausados. Se sair durante o treino, volte em **Continuar** no mesmo dia.
 
+O total indicado vale para o exercício inteiro. Nas semanas 1 a 4, o plano divide 50 repetições em 17, 17 e 16. Nas semanas 5 a 8, são quatro séries de 20. Nas semanas 9 a 12, são quatro séries de 25. No circuito, cada volta corresponde a uma série.
+
+Os dois lados entram no total. Para um afundo parado de 50 repetições, a tela indica 9, 8 e 8 de cada lado. Pranchas, caminhada, boxe e Tabata continuam com cronômetro. Confira a quantidade e edite o campo para registrar o que conseguiu fazer com boa técnica. Os treinos já iniciados mantêm as metas originais.
+
 Nas segundas, faça Força A para pernas, peito e ombros. Na terça, pratique boxe no ar, sem contato. A quarta é de recuperação leve. Na quinta, Força B trabalha costas, glúteos e abdômen. Na sexta, o circuito C alterna os movimentos a cada volta. No sábado, escolha entre caminhada, Tabata adaptado ou descanso. Domingo é de descanso.
 
 O ciclo começa no dia da ativação e segue os dias da semana. São 48 sessões principais e 12 sábados opcionais. Os intervalos e as metas mudam a cada quatro semanas. Em **Ajustes**, escolha a intensidade e a pausa dos próximos treinos. Comece leve se precisar, mantenha o movimento controlado e pare se sentir dor.
@@ -22,7 +26,7 @@ Escolha dois dias de descanso e defina suas referências iniciais ou use os valo
 
 O plano padrão combina flexão de braço, Superman com puxada, agachamento livre e prancha isométrica. Cada exercício tem três séries. As pausas podem durar 60, 75 ou 90 segundos. A dificuldade registrada influencia as próximas metas. As semanas 4 e 8 reduzem o volume para recuperação.
 
-A câmera é opcional. O detector processa o vídeo no dispositivo, estima repetições e contabiliza o tempo em posição de prancha. O vídeo não é gravado nem enviado. A câmera não avalia a segurança da técnica. Confira o número, corrija se necessário e toque em Feito. Se houver dor, pare.
+O registro é manual. Confira o número da série e toque em Feito. O app não solicita acesso à câmera. Você ainda pode escolher imagens na aba Fotos.
 
 No modo batalha, as repetições ou segundos de prancha reduzem a energia do adversário. Completar uma missão rende 120 XP. Níveis, rank, medalhas e radar ajudam a visualizar a participação. Os atributos são indicadores do jogo, sem valor clínico.
 
@@ -40,13 +44,13 @@ Em Ajustes → Sons, escolha o volume ou toque no alto-falante para silenciar. O
 
 ## Quiz inicial e resultado final
 
-Em Progresso → Quiz e estimativa, escolha a semana e a dificuldade simulada. Compare as metas por série do primeiro treino e do último treino da semana selecionada. O volume acumulado pressupõe três séries por exercício em cada treino, sem reavaliações. As semanas 4 e 8 são de recuperação. Compare fotos reais pelo botão abaixo da simulação.
+Em Progresso → Quiz e estimativa, escolha a semana e a dificuldade simulada. Compare as metas por exercício do primeiro treino e do último treino da semana selecionada. O volume acumulado pressupõe três séries por exercício em cada treino, sem reavaliações. As semanas 4 e 8 são de recuperação. Compare fotos reais pelo botão abaixo da simulação.
 
 Na reavaliação, o app compara as respostas do início e do fim em repetições e segundos. Para ciclos iniciados antes da V11, as referências podem incluir valores padrão.
 
 ## O que o app não faz
 
-Não estima peso, percentual de gordura, massa muscular nem aparência. A câmera acompanha movimentos e tempo. Peso e cintura são registros manuais opcionais e não participam da projeção. O quiz não prevê o desempenho máximo futuro.
+Não estima peso, percentual de gordura, massa muscular nem aparência. Peso e cintura são registros manuais opcionais e não participam da projeção. O quiz não prevê o desempenho máximo futuro.
 
 Em Ajustes → Ajustar quiz, altere as quatro referências e toque em Ver estimativa. O aplicativo salva os valores válidos automaticamente e simula um ciclo completo sem modificar o treino, o histórico ou a comparação entre os testes inicial e final.
 
@@ -56,6 +60,6 @@ Em Progresso, escolha uma das 17 medidas em Gráfico. Cada semana mostra o últi
 
 Em Progresso → Quiz e estimativa → Seu resultado, a projeção soma todas as séries registradas às metas individuais das séries restantes. O cálculo usa o plano ativo, testes, dificuldade registrada, intensidade, descansos e recuperação. Dias perdidos não entram como treinos futuros. O gráfico compara o volume do primeiro e último treinos concluídos com a meta da última sessão prevista. Selecione uma medida para ver as oito semanas. O painel mostra a diferença entre primeiro e último registro, em pontos percentuais para gordura, e sinaliza a ausência de dados finais.
 
-Em Ajustes → Mudar nível do treino, escolha Mais leve, Padrão do plano ou Mais repetições. O ajuste substitui o anterior nos treinos ainda não iniciados. O aumento é de até uma repetição ou três segundos por série, sem aumento nas semanas 4 e 8 ou quando a última avaliação do exercício foi Muito difícil. A prévia mostra o volume restante com as metas atuais, sem prever novas avaliações ou alterações de peso. O nível de XP é independente.
+Em Ajustes → Mudar nível do treino, escolha Mais leve, Padrão do plano ou Mais repetições. O ajuste substitui o anterior nos treinos ainda não iniciados. O plano clássico divide 50 repetições nas semanas 1 e 2, 80 nas semanas 3 e 5 e 100 nas semanas 6 e 7. Nas semanas 4 e 8 ou depois de avaliar o exercício como Muito difícil, a meta volta a 50. A prancha continua com o cálculo em segundos a partir do teste. A prévia mostra o volume restante com as metas atuais, sem prever novas avaliações ou alterações de peso. O nível de XP é independente.
 
 Na conclusão ou em Hoje após treinar, informe opcionalmente a técnica e o esforço. A resistência usa os relatos sobre as 12 séries. A recuperação mostra o último esforço informado para a sessão e o condicionamento compara percepções sob cargas semelhantes. A força usa os testes informados como indicador indireto. Registros antigos podem não identificar a variação. Constância conta os treinos concluídos sobre as sessões previstas já passadas, incluindo hoje se concluído. Não são avaliações clínicas.

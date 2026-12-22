@@ -44,6 +44,14 @@ try {
   await shot("start");
   await tap("Pular");
   await shot("squat");
+  assert.equal(
+    await p.getByLabel("Quantidade realizada").getAttribute("placeholder"),
+    "17",
+  );
+  assert.match(
+    await p.locator(".qSplit").innerText(),
+    /50 no total · 17 \+ 17 \+ 16/,
+  );
   await p.getByLabel("Quantidade realizada").fill("7");
   await tap("Feito");
   await tap("Pausar");
@@ -62,6 +70,11 @@ try {
   await p.getByText("Missão concluída", { exact: true }).waitFor();
   await tap("Fechar");
   assert.equal(Object.keys((await read()).twelve.logs[0].records).length, 21);
+  const records = (await read()).twelve.logs[0].records;
+  assert.deepEqual(
+    Object.values(records).slice(0, 9),
+    [7, 17, 16, 9, 9, 8, 8, 8, 8],
+  );
   await tap("Progresso");
   await shot("progress");
   await p.getByLabel("Gráfico").selectOption("radar");

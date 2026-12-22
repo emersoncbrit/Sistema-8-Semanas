@@ -1,44 +1,86 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
+import { execFileSync } from "node:child_process";
+const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
-  args: [
-    "--no-sandbox",
-    "--use-fake-device-for-media-stream",
-    "--use-fake-ui-for-media-stream",
-    "--enable-unsafe-swiftshader",
-  ],
+  args: ["--no-sandbox"],
 });
 try {
-  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-  p.on("pageerror", (e) => console.log(e.message));
-  p.on("console", (e) => {
-    if (e.type() === "error") console.log(e.text().slice(0, 120));
-  });
-  p.setDefaultTimeout(12000);
-  await p.clock.install({ time: new Date("2026-02-02T12:00:00") });
-  await p.goto("http://localhost:8077");
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  await click("Continuar sem conta");
-  await p.getByText("Plano clássico de 8 semanas").click();
-  await click("Pular testes e usar padrões");
-  await click("Modo batalha");
-  await p.clock.fastForward(3500);
-  await p.screenshot({ path: "/tmp/home9.png" });
-  await click("COMEÇAR TREINO");
-  await p.waitForTimeout(600);
-  await p.screenshot({ path: "/tmp/battle.png" });
-  await click("Usar câmera");
-  await p.getByText("Enquadre o corpo inteiro").waitFor();
-  assert.ok(await p.locator("video").evaluate((v) => v.srcObject.active));
-  await p.evaluate(
-    () => (window.testStream = document.querySelector("video").srcObject),
-  );
-  await click("Ajustar manualmente");
-  await p.waitForFunction(() => !window.testStream.active);
-  await p.locator("input").fill("4");
-  await click("FEITO");
-  console.log("Detector, câmera, encerramento e registro OK");
+  for (const mode of ["classic", "quarter", "oldQuarter"]) {
+    const p = await browser.newPage({
+      viewport: { width: 360, height: 740 },
+      serviceWorkers: "block",
+    });
+    p.setDefaultTimeout(5000);
+    const requests = [];
+    p.on("request", (r) => {
+      if (/\/pose\/|mediapipe/.test(r.url())) requests.push(r.url());
+    });
+    await p.addInitScript(() => {
+      window.captureRequests = 0;
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.captureRequests++;
+        throw Error("Sem câmera");
+      };
+    });
+    await p.clock.install({ time: new Date("2026-02-02T12:00:00") });
+    const tap = (name) => p.getByRole("button", { name, exact: true }).click();
+    const qty = p.getByLabel("Quantidade realizada");
+    const url = "http://localhost:8077/";
+    if (mode === "oldQuarter") {
+      const old = execFileSync("git", ["show", "75ba207:docs/index.html"], {
+        maxBuffer: 2000000,
+      });
+      await p.route(
+        url,
+        (r) => r.fulfill({ body: old, contentType: "text/html" }),
+        { times: 1 },
+      );
+    }
+    await p.goto(url);
+    await tap("Continuar sem conta");
+    if (mode === "classic") {
+      await tap("Plano clássico de 8 semanas");
+      await tap("Pular testes e usar padrões");
+      await tap("Modo batalha");
+      await tap("COMEÇAR TREINO");
+      await p.locator(".enemy").waitFor();
+    } else {
+      await tap("Iniciar 12 semanas");
+      await tap("Começar treino");
+      await tap("Pular");
+      if (mode === "oldQuarter") {
+        await qty.fill("5");
+        await tap("Feito");
+        await p.reload();
+        await tap("Continuar");
+        await tap("Pular");
+      }
+    }
+    assert.equal(
+      await qty.getAttribute("placeholder"),
+      mode === "oldQuarter" ? "15" : "17",
+    );
+    assert.equal(await p.locator("video, .lens").count(), 0);
+    assert.equal(await p.getByRole("button", { name: /câmera/i }).count(), 0);
+    await tap("Dicas de técnica");
+    await tap("Dicas de técnica");
+    await qty.fill("8");
+    await tap(mode === "classic" ? "FEITO" : "Feito");
+    const plan = await p.evaluate(() =>
+      JSON.parse(localStorage["sistema8-casa-v3"]),
+    );
+    if (mode === "classic") assert.deepEqual(plan.logs[0].sets[0], [8]);
+    else
+      assert.deepEqual(
+        Object.values(plan.twelve.logs[0].records),
+        mode === "oldQuarter" ? [5, 8] : [8],
+      );
+    assert.equal(await p.evaluate(() => window.captureRequests), 0);
+    assert.deepEqual(requests, []);
+    console.log(mode, "sem ativação, permissão ou download de câmera");
+    await p.close();
+  }
 } finally {
-  await b.close();
+  await browser.close();
 }

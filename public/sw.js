@@ -1,5 +1,5 @@
 const root = self.registration.scope;
-const cacheName = "s8-" + root + "-v20";
+const cacheName = "s8-" + root + "-v21";
 const paths = [
   "./",
   "manifest.webmanifest",
@@ -33,16 +33,11 @@ self.addEventListener("fetch", (e) => {
   const nav =
     r.mode === "navigate" &&
     [root, root + "index.html"].includes(r.url.split("?")[0]);
-  const pose = r.url.startsWith(root + "pose/");
-  if (!pose && !nav && !paths.includes(r.url)) return;
+  if (!nav && !paths.includes(r.url)) return;
   e.respondWith(
     (async () => {
       const c = await caches.open(cacheName),
         key = nav ? root : r.url;
-      if (pose) {
-        const saved = await c.match(key);
-        if (saved) return saved;
-      }
       try {
         const resp = await fetch(r);
         if (resp.ok) await c.put(key, resp.clone());

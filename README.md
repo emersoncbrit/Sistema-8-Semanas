@@ -4,7 +4,9 @@
 
 O plano de 12 semanas começa no dia da ativação. Para mudar do clássico, use **Ajustes → Plano de 12 semanas → Iniciar 12 semanas**. O seletor aparece no primeiro acesso de novos usuários. A data original do clássico continua valendo. As duas agendas têm progresso independente.
 
-A programação em `trimestre.mjs` inclui força A e B, circuito C, boxe sem contato e sábado opcional. São 84 dias, três fases, 48 treinos principais e 24 dias de recuperação. As variações de parede e solo dispensam pesos, barras e móveis. A intensidade leve reduz séries e metas. O modo avançado usa a parte superior das faixas de repetições quando disponíveis. A câmera aparece nos movimentos já calibrados. Os demais têm registro manual ou cronômetro.
+A programação em `trimestre.mjs` inclui força A e B, circuito C, boxe sem contato e sábado opcional. São 84 dias, três fases, 48 treinos principais e 24 dias de recuperação. As variações de parede e solo dispensam pesos, barras e móveis. O padrão distribui 50, 80 e 100 repetições por exercício nas fases 1, 2 e 3. O modo leve fixa o total em 50 e o avançado em 100. O total inclui os dois lados quando o exercício é unilateral. Pranchas, boxe, Tabata e caminhada continuam por tempo. Os registros manuais podem ficar abaixo da meta.
+
+A função `splitTotal` em `repeticoes.mjs` reparte o restante entre as primeiras séries. Sessões do plano de 12 semanas iniciadas antes da atualização usam o cálculo anterior. Novas sessões guardam `repPlan` junto com a intensidade. O clássico salva as metas de cada série em `logs[dia].targets`. O calendário e a simulação usam os mesmos cálculos do treino.
 
 O plano clássico mantém os campos originais. `active12` seleciona o ciclo e `twelve` guarda o início, os ajustes, as avaliações de desempenho e os registros por dia. O reinício de um trimestre concluído mantém seu histórico na exportação JSON. Fotos e medidas usam chaves próprias de ciclo e permanecem fora de `workouts`. A função de lembretes lê o plano ativo e exclui os sábados opcionais. A migração de lembretes pressupõe que o esquema de `push.sql` já exista.
 
@@ -13,10 +15,12 @@ Execute `npm test` para testar o calendário e os cálculos. Com o build dispon�
 ## Vercel
 Importe a branch main na raiz do projeto com o preset Vite e Node 22.12 ou superior. O vercel.json define npm run build e a saída dist. A pasta docs é a cópia estática para GitHub Pages. Nenhum segredo é necessário na Vercel. Use apenas a chave publicável já incluída. No Supabase, configure Authentication → URL Configuration → Site URL com o endereço HTTPS definitivo para o retorno da confirmação de e-mail.
 
-## Câmera e batalha no plano clássico
-Ative Modo batalha em Hoje. Toque em Começar treino e depois Usar câmera. Permita a câmera frontal no navegador, com o celular apoiado e o corpo inteiro visível de lado. Para o anjo reverso e o Superman, use ângulo elevado e mantenha braços e tronco visíveis. Use o modo manual se não houver posição segura para o aparelho. O processamento é local com o MediaPipe. O primeiro uso baixa o detector e o modelo (cerca de 15 MB). Não há gravação nem transmissão do vídeo. Use Ajustar manualmente para revisar e Feito para confirmar. A câmera desliga ao sair. Os pontos estimam os movimentos, não atestam técnica. O contador é limitado à meta da série. Cada repetição ou segundo de prancha reduz um ponto do inimigo. Em modo manual, a barra acompanha o valor digitado. O modo de batalha não modifica a meta. O radar inclui pernas e separa as flexões dos agachamentos, com escala de 300 para cada.
+## Registro manual e batalha
 
-Testes adicionais: node tracking-test.mjs para movimentos sintéticos e node camera-test.mjs para uma câmera simulada em Chromium com o build servido em localhost:8077. Após publicar, valide permissões e desempenho em celulares reais.
+A tela de treino exibe uma demonstração animada e um campo editável. Registre a quantidade feita e toque em **Feito**. O modo batalha do clássico acompanha o número preenchido ou o tempo da prancha. A aba Fotos continua aceitando arquivos escolhidos pelo usuário.
+
+O app dispensa vídeo e não solicita permissão para usar a câmera. A Vercel bloqueia a captura pela página. Execute `node camera-test.mjs` para validar a ausência de captura e a retomada de sessões anteriores. O teste de migração usa o histórico Git.
+
 React, Tailwind, Vite e Supabase Auth. Node 22.12 ou posterior. Use npm ci, npm run dev e npm run build. A compilação gera dist/index.html. Para testar, sirva dist em localhost:8077 e execute node test.mjs, node estados.mjs, node resize.mjs e node account-test.mjs com Chromium em /usr/bin/chromium. O último teste simula o servidor de autenticação.
 
 ## Contas

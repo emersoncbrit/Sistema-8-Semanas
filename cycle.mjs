@@ -1,4 +1,5 @@
-import {dia,meta} from "./progressao.mjs";
+import {sumSets} from "./repeticoes.mjs";
+import {dia,targetsFor} from "./progressao.mjs";
 
 export function cycle(p,today) {
   const days = Array.from({length:56},(_,d)=>d).filter(d=>
@@ -10,7 +11,7 @@ export function cycle(p,today) {
     const sets=d=>p.logs[d]?.sets?.[i] || [];
     const sum=d=>sets(d).reduce((a,b)=>a+Number(b),0);
     const actual=days.reduce((a,d)=>a+sum(d),0);
-    const pending=d=>Math.max(0,3-sets(d).length)*meta(p,d,i);
+    const pending=d=>sumSets(targetsFor(p,d,i).slice(sets(d).length));
     const projected=actual+remaining.reduce((a,d)=>a+pending(d),0);
     const last=remaining.at(-1);
     return {actual,projected,first:done.length ? sum(done[0]):null,

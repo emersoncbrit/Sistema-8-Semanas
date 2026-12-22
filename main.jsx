@@ -1,3 +1,4 @@
+import { formatSets, sumSets } from "./repeticoes.mjs";
 import "./style.css";
 import Quarter, { ChoosePlan } from "./Quarter";
 import {startPlan} from "./trimestre.mjs";
@@ -27,10 +28,10 @@ import {
   Download,
   Plus,
 } from "lucide-react";
-import { Lens, Enemy, Quest, MedalShelf } from "./Arena";
+import { Enemy, Quest, MedalShelf } from "./Arena";
 import Motion, { names, tips } from "./ExerciseAnimation";
 import { stats } from "./xp.mjs";
-import { hoje, dia, meta, pausa } from "./progressao.mjs";
+import { hoje, dia, targetsFor, pausa } from "./progressao.mjs";
 import Pwa from "./Pwa";
 import Account, { db, upload } from "./Account";
 const days = [
@@ -556,8 +557,6 @@ function App({ account, leave }) {
     [error, E] = use(false),
     [clock, N] = use(Date.now()),
     [help, H] = use(false),
-    [camera, Cam] = use(false),
-    [hits, Hit] = use(0),
     [message, M] = use("");
   let setup = p.start == null || p.retest === true,
     n = setup ? 0 : Math.max(0, hoje() - p.start),
@@ -571,12 +570,13 @@ function App({ account, leave }) {
     s = stats(p, n),
     i = log.sets.findIndex((a) => a.length < 3),
     id = p.ids[i],
-    goal = i < 0 || setup || n >= 56 ? 0 : meta(p, n, i),
+    goals = i < 0 || setup || n >= 56 ? [] : targetsFor(p, n, i),
+    goal = goals[log.sets[i]?.length] ?? 0,
     left = Math.max(0, Math.ceil(((log.until || 0) - clock) / 1000)),
     elapsed = log.since
       ? Math.max(0, Math.floor((clock - log.since) / 1000))
       : 0;
-  const lastTime = useRef({ left: 0, remaining: 0, hits: 0 });
+  const lastTime = useRef({ left: 0, remaining: 0 });
   useEffect(() => {
     const before = lastTime.current;
     const remaining = log.since
@@ -590,11 +590,9 @@ function App({ account, leave }) {
         remaining <= 3
       )
         cue(remaining ? "tick" : "ready");
-      else if (camera && hits > before.hits)
-        cue(hits >= goal ? "ready" : log.battle ? "hit" : "rep");
     }
-    lastTime.current = { left, remaining, hits };
-  }, [left, elapsed, hits, tab, camera, goal, log.since]);
+    lastTime.current = { left, remaining };
+  }, [left, elapsed, tab, goal, log.since]);
   function set(data, field) {
     const day = hoje() - p.start + 1;
     if (!p.active12 && data.measures && p.start != null && [30,56].includes(day)) {
@@ -636,8 +634,6 @@ function App({ account, leave }) {
     return () => navigator.serviceWorker?.removeEventListener("message", open);
   }, []);
   function go(t) {
-    Cam(false);
-    Hit(0);
     H(false);
 
     T(t);
@@ -679,10 +675,8 @@ function App({ account, leave }) {
     }
   }, [message]);
   function finish() {
-    Cam(false);
-    Hit(0);
     const amount =
-      (camera ? hits : Number(value)) ||
+      Number(value) ||
       (log.since ? Math.min(log.duration || goal, elapsed) : goal);
     if (!amount) return;
     const last = i === 3 && log.sets[i].length === 2;
@@ -807,7 +801,7 @@ function App({ account, leave }) {
           </>
         ) : (
           <>
-            <Quest {...{ p, n, log, names, meta }} />
+            <Quest {...{ p, n, log, names }} />
             <div className="modes">
               <p>
                 {pausa(w)
@@ -824,7 +818,7 @@ function App({ account, leave }) {
             <Action
               onClick={() => {
                 cue("start");
-                update({ started: true });
+                update({ started: true, targets: log.targets || p.ids.map((_, idx) => targetsFor(p, n, idx)) });
                 M("");
                 go(4);
               }}
@@ -887,13 +881,7 @@ function App({ account, leave }) {
           <button
             aria-label="Dicas de técnica"
             aria-expanded={help}
-            onClick={() => {
-              if (camera) {
-                update({ draft: hits ? String(hits) : "" });
-                Cam(false);
-              }
-              H(!help);
-            }}
+            onClick={() => H(!help)}
           >
             {help ? "×" : "?"}
           </button>
@@ -903,20 +891,10 @@ function App({ account, leave }) {
             i={i}
             n={n}
             goal={goal}
-            hits={camera ? hits : log.since ? elapsed : Number(value) || 0}
+            hits={log.since ? elapsed : Number(value) || 0}
           />
         )}
-        {camera ? (
-          <Lens
-            key={id}
-            id={id}
-            stop={() => {
-              if (hits) update({ draft: String(hits) });
-              Cam(false);
-            }}
-            add={(inc) => Hit((x) => Math.min(goal, x + inc))}
-          />
-        ) : help ? (
+        {help ? (
           <div>
             {tips[id].split("|").map((t) => (
               <p key={t}>{t}</p>
@@ -927,12 +905,8 @@ function App({ account, leave }) {
         )}
         <div className="target">
           <p>Série {log.sets[i].length + 1} de 3</p>
-          {camera ? (
-            <strong aria-live="polite">
-              {hits} / {goal}
-              {i === 3 ? " s" : ""}
-            </strong>
-          ) : log.since ? (
+          {i!==3 && <p className="qSplit">{sumSets(goals)} no total · {formatSets(goals)}</p>}
+          {log.since ? (
             <strong>{Math.max(0, (log.duration || goal) - elapsed)} s</strong>
           ) : (
             <label>
@@ -952,21 +926,8 @@ function App({ account, leave }) {
               <Pencil className="inline" size={16} />
             </label>
           )}
-          <div className="tools">
-            {!log.since && (
-              <button
-                onClick={() => {
-                  H(false);
-                  if (camera) update({ draft: hits ? String(hits) : "" });
-                  else Hit(Math.min(goal, Number(value) || 0));
-                  Cam(!camera);
-                }}
-              >
-                <Camera />
-                {camera ? "Ajustar manualmente" : "Usar câmera"}
-              </button>
-            )}
-            {i === 3 && !log.since && !camera && (
+          {i === 3 && !log.since && (
+            <div className="tools">
               <button
                 onClick={() => {
                   update({
@@ -979,15 +940,11 @@ function App({ account, leave }) {
                 <Timer />
                 Iniciar cronômetro
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <Action
-          disabled={
-            camera
-              ? !hits
-              : (!!log.since && !elapsed) || (value !== "" && !+value)
-          }
+          disabled={(!!log.since && !elapsed) || (value !== "" && !+value)}
           onClick={finish}
         >
           <Check /> FEITO

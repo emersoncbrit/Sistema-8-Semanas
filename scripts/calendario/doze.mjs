@@ -7,6 +7,7 @@ import {
   boxRounds,
   blocks,
   routine,
+  useTotals,
   prescription,
   session,
 } from "../../trimestre.mjs";
@@ -60,7 +61,7 @@ export function twelveCalendar(q, blank = false) {
             : log
               ? "Iniciado"
               : "",
-        exercises: routine(kind, phase, pace).map((m) => [
+        exercises: routine(kind, phase, pace, useTotals(log)).map((m) => [
           m.name,
           prescription(m),
         ]),

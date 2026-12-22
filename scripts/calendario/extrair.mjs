@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { transformSync } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { dia, meta, pausa } from "../../progressao.mjs";
+import { dia, targetsFor, pausa } from "../../progressao.mjs";
 
 import { twelveCalendar } from "./doze.mjs";
 const blank=process.argv[2]==="--modelo-12";
@@ -60,10 +60,10 @@ const weeks = Array.from({ length: 8 }, (_, w) => {
       sets = log?.sets ?? [[], [], [], []];
     const saved = sets.some((s) => s.length);
     const rest = !saved && (log?.rest ?? p.rest.includes(dia(p.start + n)));
-    const goal = moves.map((_, i) => (rest ? 0 : meta(p, n, i)));
+    const goal = moves.map((_, i) => (rest ? [] : targetsFor(p, n, i)));
     const total = goal.map(
       (g, i) =>
-        sets[i].reduce(plus, 0) + (log?.done ? 0 : g * (3 - sets[i].length)),
+        sets[i].reduce(plus, 0) + (log?.done ? 0 : g.slice(sets[i].length).reduce(plus,0)),
     );
     return {
       day: n + 1,

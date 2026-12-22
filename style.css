@@ -1082,41 +1082,6 @@ main:after {
 .modes button[aria-pressed="true"] {
   background: #13468b;
 }
-.lens {
-  position: relative;
-  overflow: hidden;
-  margin: auto;
-  background: #020610;
-  height: clamp(200px, 38svh, 490px);
-  border: 1px solid #38bdf8;
-}
-.lens video,
-.lens canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transform: scaleX(-1);
-}
-.lens > div {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #05070fdd;
-  padding: 5px;
-}
-.lens:after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  bottom: 0;
-  width: 5px;
-  background: #38bdf8;
-  height: var(--depth, 0%);
-  transition: height 0.12s;
-}
 .tools button {
   flex: 1;
   min-width: 0;
@@ -1139,18 +1104,11 @@ main:after {
     filter: brightness(2.5);
   }
 }
-.work:has(.lens),
 .work:has(.enemy) {
   gap: 7px;
 }
 .work:has(.enemy) .motion {
   height: 21svh;
-}
-.work:has(.enemy) .lens {
-  height: 32svh;
-}
-.work:has(.lens) strong {
-  font-size: 46px;
 }
 .medals {
   display: grid;
@@ -1190,30 +1148,21 @@ main:after {
   .quest header {
     min-height: 38px;
   }
-  .work:has(.lens) .lens {
-    height: 26svh;
-    min-height: 140px;
-  }
   .work:has(.enemy) .motion {
     height: 16svh;
   }
   .enemy svg {
     width: 39px;
   }
-  .work:has(.enemy),
-  .work:has(.lens) {
+  .work:has(.enemy) {
     gap: 3px;
   }
-  .work:has(.enemy) header,
-  .work:has(.lens) header {
+  .work:has(.enemy) header {
     min-height: 28px;
   }
   .work:has(.enemy) .target input {
     font-size: 42px;
     min-height: 46px;
-  }
-  .work:has(.lens) strong {
-    font-size: 35px;
   }
 }
 @media (max-height: 620px) {
@@ -1231,9 +1180,6 @@ main:after {
   }
   .home:has(.quest) {
     gap: 4px;
-  }
-  .work:has(.enemy) .lens {
-    height: 24svh;
   }
 }
 .sounds {
@@ -1255,17 +1201,6 @@ main:after {
 }
 .sounds output {
   width: 48px;
-}
-.lens > .fault {
-  inset: 0;
-  display: grid;
-  place-content: center;
-  gap: 8px;
-  background: #060f24;
-}
-.fault button {
-  color: var(--blue);
-  border: 1px solid var(--blue);
 }
 .forecast {
   width: 100%;

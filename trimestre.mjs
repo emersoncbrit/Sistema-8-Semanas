@@ -1,4 +1,5 @@
 // Dias civis no mesmo formato do plano clássico. Cada fase dura quatro semanas.
+import { volumes, splitTotal, formatSets } from "./repeticoes.mjs";
 import { dia } from "./progressao.mjs";
 export const duration = 84;
 export const phases = [
@@ -169,10 +170,19 @@ const template = {
     id === "bike" ? [id, 20, 20, 20] : [id, 15, [15, 20], [15, 20]],
   ),
 };
-export function routine(kind, phase, pace = "base") {
+// Planos salvos antes desta versão precisam manter a ordem e o tamanho das séries.
+export const useTotals = (log) => !log || log.repPlan === 1;
+export const phaseGoal = (phase, pace) =>
+  pace === "light"
+    ? volumes[0]
+    : pace === "extra"
+      ? volumes[2]
+      : volumes[phase];
+
+export function routine(kind, phase, pace = "base", totals = true) {
   return (template[kind] || []).map((row) => {
     const id = row[0],
-      [name, hint, camera] = moves[id];
+      [name, hint, motion] = moves[id];
     const goal = row[1 + phase],
       range = Array.isArray(goal);
     const time = ["plank", "side"].includes(id);
@@ -193,12 +203,21 @@ export function routine(kind, phase, pace = "base") {
     }
     const count = phase === 0 || time ? 3 : 4;
     const light = pace === "light";
-    const sets = light ? Math.ceil(count / 2) : count;
+    const sets = light && (!totals || time) ? Math.ceil(count / 2) : count;
     if (light) target = Math.max(1, Math.ceil(target * 0.7));
-    return { id, name, hint, camera, unit, time, sets, target, note };
+    const item = { id, name, hint, motion, unit, time, sets, target, note };
+    if (time || !totals) return item;
+    const total = phaseGoal(phase, pace);
+    const perSide = unit === "perna" || unit === "braço";
+    const targets = splitTotal(perSide ? total / 2 : total, sets);
+    return { ...item, total, targets, target: targets[0], perSide };
   });
 }
 export function prescription(m) {
+  if (m.targets) {
+    const split = formatSets(m.targets);
+    return m.total + " rep. · " + split + (m.perSide ? " por " + m.unit : "");
+  }
   const suffix =
     m.unit === "lado"
       ? "s por lado"
@@ -212,7 +231,7 @@ export function prescription(m) {
 export const boxRounds = (phase, pace) =>
   pace === "light" ? 3 : phase === 0 ? 5 : 6;
 export const blocks = (phase, pace) => (pace === "light" ? 1 : phase + 2);
-export function session(kind, phase, pace = "base", pause = 60) {
+export function session(kind, phase, pace = "base", pause = 60, totals = true) {
   const list = [];
   const timer = (type, name, seconds, hint = "", more = {}) =>
     list.push({ type, name, seconds, hint, ...more });
@@ -265,7 +284,7 @@ export function session(kind, phase, pace = "base", pause = 60) {
       300,
       "Marche no lugar. Gire ombros e quadril. Faça agachamentos leves e uma prancha curta.",
     );
-    const exercises = routine(kind, phase, pace);
+    const exercises = routine(kind, phase, pace, totals);
     const tasks = [];
     exercises.forEach((m, i) => {
       for (let j = 1; j <= m.sets; j++) {
@@ -274,6 +293,7 @@ export function session(kind, phase, pace = "base", pause = 60) {
         for (let side = 0; side < sides; side++) {
           tasks.push({
             ...m,
+            target: m.targets?.[j - 1] ?? m.target,
             type: "strength",
             i,
             round: j,

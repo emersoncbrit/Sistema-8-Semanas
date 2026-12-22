@@ -3,12 +3,7 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
   executablePath: "/usr/bin/chromium",
-  args: [
-    "--no-sandbox",
-    "--use-fake-device-for-media-stream",
-    "--use-fake-ui-for-media-stream",
-    "--enable-unsafe-swiftshader",
-  ],
+  args: ["--no-sandbox"],
 });
 try {
   const p = await b.newPage({
@@ -66,43 +61,13 @@ try {
   console.log("V9 → V10: registros, foto, medidas, volume e áudio OK");
   await tap("Hoje");
   await tap("CONTINUAR");
-  await p.evaluate(() => {
-    const real = navigator.mediaDevices.getUserMedia.bind(
-      navigator.mediaDevices,
-    );
-    let first = true;
-    navigator.mediaDevices.getUserMedia = (c) => {
-      if (first) {
-        first = false;
-        return Promise.reject(new DOMException("deny", "NotAllowedError"));
-      }
-      return real(c);
-    };
-  });
-  await tap("Usar câmera");
-  await p.getByText("Libere a câmera", { exact: false }).waitFor();
-  await tap("Tentar novamente");
-  await p.getByText("Enquadre o corpo inteiro").waitFor();
-  await p.locator("video").evaluate((v) => {
-    window.stream = v.srcObject;
-    v.pause();
-  });
-  await p.clock.fastForward(6500);
-  await p.getByText("Vídeo interrompido.", { exact: false }).waitFor();
-  assert.equal(await p.evaluate(() => window.stream.active), false);
-  await tap("Tentar novamente");
-  await p.getByText("Enquadre o corpo inteiro").waitFor();
-  await p
-    .locator("video")
-    .evaluate((v) =>
-      v.srcObject.getVideoTracks()[0].dispatchEvent(new Event("ended")),
-    );
-  await p.getByText("A câmera foi interrompida.").waitFor();
-  await tap("Ajustar manualmente");
-  assert.deepEqual((await data()).logs[0].sets, before.logs[0].sets);
-  console.log(
-    "Permissão, vídeo congelado, retomada, interrupção e modo manual OK",
-  );
+  const qty = p.getByLabel("Quantidade realizada");
+  assert.equal(await p.getByRole("button", { name: /câmera/i }).count(), 0);
+  assert.equal(await qty.getAttribute("placeholder"), "4");
+  await qty.fill("2");
+  await tap("FEITO");
+  assert.deepEqual((await data()).logs[0].sets[0], [3, 2]);
+  console.log("Sessão antiga preservada com registro manual");
 } finally {
   await b.close();
 }

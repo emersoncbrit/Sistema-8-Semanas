@@ -1,6 +1,6 @@
 # Sistema 12 Semanas para Android
 
-Abra Sistema-12-Semanas.apk no Android 7 ou posterior. Use um navegador atualizado compatível com Trusted Web Activity, como o Chrome. A primeira abertura requer internet. A versão do conteúdo é a publicada em https://sistema-8-semanas.vercel.app/. O APK usa a sessão e o armazenamento do navegador escolhido. As permissões de câmera e notificações são gerenciadas pelo navegador. A barra de endereço pode aparecer se o navegador não validar o domínio ou não suportar TWA.
+Abra Sistema-12-Semanas.apk no Android 7 ou posterior. Use um navegador atualizado compatível com Trusted Web Activity, como o Chrome. A primeira abertura requer internet. A versão do conteúdo é a publicada em https://sistema-8-semanas.vercel.app/. O APK usa a sessão e o armazenamento do navegador escolhido. As notificações são gerenciadas pelo navegador. Os treinos usam registro manual e cronômetro. A barra de endereço pode aparecer se o navegador não validar o domínio ou não suportar TWA.
 
 O certificado de assinatura deve corresponder à impressão digital em public/.well-known/assetlinks.json. Publique a pasta dist com esse arquivo acessível por HTTPS, sem redirecionamento. A chave privada fica fora do Git. Para uma atualização do APK use a mesma chave e aumente versionCode no manifesto.
 

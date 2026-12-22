@@ -216,15 +216,6 @@ main.quarter.qSession {
   color: #77dbff;
   opacity: 1;
 }
-.quarter .qAmount button {
-  border: 1px solid #4c8ac0;
-}
-.quarter .qAmount button[aria-pressed="true"] {
-  background: #123a68;
-}
-.quarter .lens {
-  height: clamp(180px, 34svh, 360px);
-}
 .quarter strong {
   font:
     700 clamp(42px, 10svh, 78px)/1 Rajdhani,
@@ -273,4 +264,11 @@ main.quarter.qWelcome footer {
     min-height: 56px;
     font-size: 18px;
   }
+}
+
+.qSplit {
+  color: #b8d8f4;
+  font-size: 16px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }

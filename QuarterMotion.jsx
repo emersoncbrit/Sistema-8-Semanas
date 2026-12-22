@@ -216,7 +216,7 @@ function Demo({ id }) {
   );
 }
 export default function QuarterMotion({ step }) {
-  if (step.camera != null) return <Motion id={step.camera} />;
+  if (step.motion != null) return <Motion id={step.motion} />;
   if (step.id === "squat") return <Motion id={2} />;
   if (poses[step.id]) return <Demo id={step.id} />;
   const Icon =
