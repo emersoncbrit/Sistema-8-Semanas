@@ -147,10 +147,11 @@ try {
   await click(p, "group:3");
   assert.equal(await p.locator(".results button").count(), 10);
   await click(p, "food:30");
+  await p.click('[data-label="30"]');
   await p.fill('[data-amt="30"]', "1,5");
   await p.selectOption('[data-unit="30"]', "unidade(s)");
   await p
-    .getByText(/Falta informar/)
+    .getByText(/Sem estimativa para/)
     .first()
     .waitFor();
   await p.fill('[data-equiv="30"]', "100");
@@ -164,18 +165,32 @@ try {
   await screen(p, "newday");
   await click(p, "meal:1");
   await click(p, "food:0");
+  await p.click('[data-label="0"]');
   await p.fill('[data-amt="0"]', "100");
   await click(p, "food:10");
+  await p.click('[data-label="10"]');
   await p.fill('[data-amt="10"]', "50");
   await p
     .locator("#estimate")
     .getByText(/162 kcal/)
     .waitFor();
   await p.click("#done");
-  await p.getByText(/260 kcal/).waitFor();
+  assert.equal(await p.locator("#dailyNutrition").count(), 0);
+  await click(p, "tab:1");
+  await p
+    .locator("#dailyNutrition")
+    .getByText(/260 kcal/)
+    .waitFor();
+  await screen(p, "plan9");
+  await click(p, "tab:0");
   await click(p, "meal:1");
   await click(p, "check:Pulei");
   await p.click("#done");
+  await click(p, "tab:1");
+  await p
+    .locator("#dailyNutrition")
+    .getByText(/98 kcal/)
+    .waitFor();
   assert.equal(await p.getByText(/260 kcal/).count(), 0);
   await click(p, "tab:3");
   await click(p, "section:preferences");
@@ -220,6 +235,7 @@ try {
   await click(q, "quick:0");
   assert.equal(await q.inputValue('[data-amt="0"]'), "");
   await q.getByText(/Sem porção cadastrada/).waitFor();
+  await q.click('[data-label="10"]');
   await q.fill('[data-amt="10"]', "65");
   await click(q, "apply");
   assert.equal(await q.inputValue('[data-amt="10"]'), "65");
@@ -249,6 +265,30 @@ try {
       );
     }
   }
+  cloud.payload.quiz.version = 3;
+  const legacy = await pageFor(await browser.newContext());
+  await sign(legacy);
+  await legacy.locator("#setup").waitFor();
+  assert.equal(
+    await legacy.locator("nav button,[data-do=cancelQuiz]").count(),
+    0,
+  );
+  await legacy.click("#setup .primary");
+  assert.equal(await legacy.inputValue("[name=nome]"), "Ana");
+  await legacy.reload();
+  await legacy.locator("#setup").waitFor();
+  for (let i = 0; i < 8; i++) await legacy.click("#setup .primary");
+  await legacy.locator(".mealTile").first().waitFor();
+  await click(legacy, "tab:3");
+  await legacy.getByText("Sincronizado", { exact: true }).waitFor();
+  delete cloud.payload.quiz.hours;
+  const partial = await pageFor(await browser.newContext());
+  await sign(partial);
+  await partial.locator("#setup").waitFor();
+  assert.equal(
+    await partial.locator("nav button,[data-do=cancelQuiz]").count(),
+    0,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Login obrigatório, quiz, cardápio, quantidades, restauração, conflito e telas responsivas OK",

@@ -294,7 +294,7 @@ function breakdown(entries, compact = false) {
     return (
       '<span class="nutrition">' +
       (missing.length === entries.length
-        ? "Completar quantidades"
+        ? "Sem porção de referência"
         : (missing.length ? "Parcial · " : "≈ ") + fmt(sum[0]) + " kcal") +
       "</span>"
     );
@@ -313,7 +313,7 @@ function breakdown(entries, compact = false) {
         "</div>"
       : "") +
     (missing.length
-      ? "<p>Falta informar a quantidade em g ou o volume do leite em ml para estimar " +
+      ? "<p>Sem estimativa para os itens sem peso ou volume de referência · " +
         esc(missing.join(", ")) +
         ".</p>"
       : "") +
@@ -326,9 +326,10 @@ function daySummary(d) {
   const list = d.items.flatMap((items, i) =>
     d.checks[i] === "Pulei" ? [] : pairs(items, d.amounts?.[i]),
   );
-  if (!list.length) return "";
+  if (!list.length)
+    return `<section class="card"><b>Nutrição de hoje</b><p>As calorias e os nutrientes aparecem aqui quando você registra refeições com porções.</p>${btn("tab:0", "Escolher alimentos")}</section>`;
   return (
-    '<section class="card"><b>Estimativa do dia</b>' +
+    '<section class="card" id="dailyNutrition"><b>Nutrição de hoje</b>' +
     breakdown(list) +
     "<small>Porções registradas, exceto refeições puladas. TACO 4ª ed. e leite integral UHT Italac. Valores variam conforme o preparo e a marca.</small></section>"
   );
@@ -353,6 +354,33 @@ function recentFoods(i, dayKey) {
     .sort((a, b) => counts.get(b) - counts.get(a))
     .slice(0, 5);
 }
+function quizComplete() {
+  const q = db.quiz;
+  return (
+    q?.version === 4 &&
+    [0, 1].includes(q.mode) &&
+    Array.isArray(q.hours) &&
+    q.hours.length === meals.length &&
+    Array.isArray(q.favorites) &&
+    q.favorites.length === meals.length &&
+    meals.every(
+      (_, i) =>
+        /^([01]\d|2[0-3]):[0-5]\d$/.test(q.hours[i]) &&
+        Array.isArray(q.favorites[i]) &&
+        q.favorites[i].every((f) => foods.includes(f)),
+    ) &&
+    Object.hasOwn(q, "review") &&
+    (q.review === "" ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(q.review) &&
+        Number.isFinite(Date.parse(q.review)))) &&
+    [
+      "nome",
+      "preferencias",
+      "restricoes",
+      ...extraFields.map(([k]) => k),
+    ].every((k) => typeof db.profile?.[k] === "string")
+  );
+}
 function quiz(n = 0) {
   if (!draft)
     draft = {
@@ -373,7 +401,9 @@ function quiz(n = 0) {
   const steps = [
     [
       "Como quer organizar suas refeições?",
-      "Escolha o formato do seu diário.",
+      db.quiz && !quizComplete()
+        ? "Para acessar o diário, revise as oito etapas. Mantivemos suas respostas anteriores."
+        : "Escolha o formato do seu diário.",
       modes
         .map(
           (m, i) =>
@@ -425,14 +455,32 @@ function quiz(n = 0) {
     ],
     [
       "Tudo certo para começar?",
-      "Confira seu plano e escolha quando quer rever a rotina.",
+      "Confira as respostas. A data serve para rever a rotina, sem previsão de mudança corporal.",
       `${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div><small class="wrap">${esc(draft.favorites[i].join(", "))}</small>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
     ],
   ];
   const [title, copy, fields] = steps[n];
   $("main").innerHTML =
-    `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE ${steps.length}</small>${db.quiz ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="${steps.length}"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === steps.length - 1 ? "Concluir" : "Continuar"}</button></div></form>`;
+    `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE ${steps.length}</small>${quizComplete() ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="${steps.length}"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === steps.length - 1 ? "Confirmar e concluir" : "Continuar"}</button></div></form>`;
   const form = $("#setup");
+  if ([1, 3, 4, 5, 6].includes(n)) {
+    const next = form.querySelector(".primary");
+    const updateNext = () => {
+      const answered =
+        n === 6
+          ? draft.favorites.some((x) => x.length)
+          : [...new FormData(form).values()].some((x) => x.trim());
+      next.textContent = answered
+        ? "Continuar"
+        : n === 6
+          ? "Continuar sem favoritos"
+          : "Prefiro não informar";
+    };
+    form.oninput = updateNext;
+    form.onchange = updateNext;
+    form.addEventListener("click", () => queueMicrotask(updateNext));
+    updateNext();
+  }
   if (n === 6) {
     const paint = (i) => {
       const box = $("#fav" + i);
@@ -483,7 +531,7 @@ function quiz(n = 0) {
       collect();
       quiz(n - 1);
     }
-    if (b.dataset.do === "cancelQuiz" && db.quiz) {
+    if (b.dataset.do === "cancelQuiz" && quizComplete()) {
       draft = null;
       setupOpen = false;
       render();
@@ -534,16 +582,30 @@ function today() {
     total = d.items.filter((items, i) => items.length || d.checks[i]).length;
   return `<div class="row dayTitle"><div><small>${date(offset).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${offset ? "Refeições" : "Hoje"}</h1></div>${btn("repeat", "Repetir ontem", "repeat")}</div>
  <div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
- ${db.quiz.version !== 4 ? btn("favorites", "Escolher favoritos por refeição", "wide primary") : ""}
  ${db.quiz.review && db.quiz.review <= stamp(0) && !offset ? btn("review", "Rever minha rotina", "wide primary") : ""}
  <div class="row heading"><h2>Minhas refeições</h2><small>${total} de 4 registradas</small></div>
- ${daySummary(d)}${mealCards(d)}
+ ${mealCards(d)}
  <div class="row water"><b>Água · ${d.water * 250} ml</b><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></div>
  ${d.notes ? `<section class="card wrap"><b>Minha revisão</b><p>${esc(d.notes)}</p></section>` : ""}`;
 }
 function plan() {
-  return `<h1>Meu plano</h1><section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><small>${review()}</small></section>
- <h2>Cardápio</h2><p>Cadastre as porções indicadas pelo nutricionista. No modo Plano do nutricionista, ao escolher um alimento em Hoje, a porção da mesma refeição aparece para você conferir. Não há ajuste automático por peso ou prazo.</p>${mealCards(null, true)}`;
+  const d = day(0);
+  const recorded = d.items.filter(
+    (items, i) => items.length || d.checks[i],
+  ).length;
+  const days = range.filter((n) =>
+    day(n).items.some((items, i) => items.length || day(n).checks[i]),
+  ).length;
+  const refs = meals.filter((_, i) =>
+    db.templates?.[i]?.items?.some((f) => db.templates[i].amounts?.[f]?.value),
+  ).length;
+  return `<h1>Meu plano</h1>
+ <section class="card wrap"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div>
+ ${db.profile.objetivo ? `<p>Meu objetivo · ${esc(db.profile.objetivo)}</p>` : ""}
+ <h2>${review()}</h2><small>A data indica a próxima revisão da rotina. O diário não prevê mudanças corporais.</small>
+ <div class="macro"><span>Refeições hoje<b>${recorded} de 4</b></span><span>Últimos 7 dias<b>${days} com registro</b></span></div></section>
+ ${daySummary(d)}
+ <h2>Cardápio</h2><p>${refs} de 4 refeições com porções cadastradas. Em Hoje, o app aplica a porção do plano ao alimento escolhido na mesma refeição. O cálculo usa apenas as quantidades conhecidas.</p>${mealCards(null, true)}`;
 }
 function describe(items, amounts = {}) {
   return items
@@ -634,7 +696,10 @@ function profile() {
 }
 function render() {
   if (!ready || !user) return;
-  if (!db.quiz) return quiz();
+  if (!quizComplete()) {
+    if (dialog.open) dialog.close();
+    return quiz();
+  }
   document.body.classList.remove("onboarding");
   $("header div").hidden = false;
   document.documentElement.classList.toggle("dark", db.dark);
@@ -674,7 +739,7 @@ function edit(i, template = false) {
     (template ? planned.amounts : d.amounts?.[i]) || {},
   );
   const fromPlan = !template && planned.items.length > 0;
-  const auto = fromPlan && db.quiz.mode === 1 && offset === 0;
+  const auto = fromPlan && offset === 0;
   const reference = (f) =>
     planned.items.includes(f) && planned.amounts?.[f]?.value
       ? planned.amounts[f]
@@ -684,6 +749,13 @@ function edit(i, template = false) {
     if (apply && reference(f) && !Object.hasOwn(amounts, f))
       amounts[f] = { ...reference(f) };
   }
+  if (auto) for (const f of chosen) add(f);
+  const amountLabel = (f) => {
+    const a = amounts[f];
+    return a?.value
+      ? a.value + " " + a.unit + " · Alterar"
+      : "Registrar quantidade (opcional)";
+  };
   const pins = favorites(i);
   const quick = [
     ...new Set([
@@ -759,7 +831,7 @@ function edit(i, template = false) {
             : db.quiz.mode === 1
               ? "Sem porção cadastrada para esta refeição."
               : "";
-        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div>${hint ? `<small class="wrap">${esc(hint)}</small>` : ""}<div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label></div>`;
+        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div>${hint ? `<small class="wrap">${esc(hint)}</small>` : ""}${template ? "" : `<details><summary data-label="${id}">${esc(amountLabel(f))}</summary>`}<div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label>${template ? "" : "</details>"}</div>`;
       })
       .join("");
     $("#checks").innerHTML = ["Feita", "Troquei", "Pulei"]
@@ -778,6 +850,7 @@ function edit(i, template = false) {
     const equiv = $('[data-equiv="' + id + '"]');
     if (input !== equiv) equiv.value = "";
     $('[data-extra="' + id + '"]').hidden = amounts[f].unit === refUnit(f);
+    if (!template) $('[data-label="' + id + '"]').textContent = amountLabel(f);
     if (equiv.value) amounts[f].equiv = equiv.value.trim().replace(".", ",");
     recalc();
     input.setCustomValidity("");
@@ -802,7 +875,7 @@ function edit(i, template = false) {
     } else if (op === "check") status = status === v ? "" : v;
     else return;
     refresh();
-    if (op === "food" && chosen.has(foods[v])) {
+    if (op === "food" && chosen.has(foods[v]) && template) {
       $("#search").blur();
       $('[data-amt="' + v + '"]')
         .closest(".portion")
@@ -818,6 +891,7 @@ function edit(i, template = false) {
         (!a.value || !/^\d+(,\d+)?$/.test(a.equiv) || !(qty(a.equiv) > 0))
       ) {
         const field = $('[data-equiv="' + foods.indexOf(f) + '"]');
+        if (field.closest("details")) field.closest("details").open = true;
         field.setCustomValidity(
           "Confira a quantidade e o equivalente total ou deixe ambos em branco.",
         );
@@ -830,6 +904,7 @@ function edit(i, template = false) {
         Number(a.value.replace(",", ".")) <= 0
       ) {
         const input = $('[data-amt="' + foods.indexOf(f) + '"]');
+        if (input.closest("details")) input.closest("details").open = true;
         input.setCustomValidity(
           "Digite uma quantidade positiva ou deixe o campo vazio.",
         );
@@ -860,7 +935,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   if (e.target.id === "access") return access(e.target, f);
-  if (!ready || !validSession() || setupOpen) return;
+  if (!ready || !validSession() || setupOpen || !quizComplete()) return;
   if (e.target.id === "deleteAccount") return removeAccount(e.target, f);
   if (e.target.id === "alerts") return enable(f);
   if (e.target.id === "reviewForm") {
@@ -882,7 +957,8 @@ document.addEventListener("click", async (e) => {
     if (setupOpen && value !== "logout") return;
     return accountAction(value);
   }
-  if (!ready || locked || setupOpen || !validSession()) return;
+  if (!ready || locked || setupOpen || !validSession() || !quizComplete())
+    return;
   if (!fresh()) return refreshTab();
   switch (op) {
     case "close":
@@ -913,9 +989,7 @@ document.addEventListener("click", async (e) => {
         `<p>O que funcionou nas últimas duas semanas? Anote o que quer conversar com seu nutricionista.</p><form id="reviewForm"><label>Minha anotação<textarea name="notes" rows="4" maxlength="1000"></textarea></label><button class="wide primary">Salvar e rever em 14 dias</button></form>`,
       );
       break;
-    case "favorites":
-      quiz(6);
-      break;
+
     case "quiz":
       quiz();
       break;
