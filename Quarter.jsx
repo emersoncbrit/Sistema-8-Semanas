@@ -724,6 +724,7 @@ export default function Quarter({
                 {account.id ? "Sair da conta" : "Entrar"}
               </button>
             </header>
+            <button className="qOutline" onClick={() => window.location.assign("./15/")}>15% · Diário alimentar</button>
             <section className="qInfo">
               <b>Plano de 12 semanas · até {end}</b>
               <Level12 {...{ q, update }} />

@@ -1042,6 +1042,7 @@ function App({ account, leave }) {
                 {account.id ? "Sair da conta" : "Entrar"}
               </button>
             </header>
+            <button className="qOutline" onClick={() => window.location.assign("./15/")}>15% · Diário alimentar</button>
             <button onClick={() => show("edit")}>Ajustar quiz</button>
             <button className="qOutline" onClick={()=>p.twelve ? begin12() : show("choose")}>{p.twelve?"Continuar plano de 12 semanas":"Plano de 12 semanas"}</button>
             <button onClick={()=>show("level")}>Mudar nível do treino</button>
