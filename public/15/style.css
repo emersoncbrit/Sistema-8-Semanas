@@ -372,3 +372,60 @@ output {
 html {
   scroll-padding-bottom: 105px;
 }
+.quiz {
+  padding-top: 16px;
+}
+.quiz h2 {
+  font-size: 24px;
+  margin: 15px 0;
+}
+.quiz progress {
+  width: 100%;
+  accent-color: #62862f;
+  height: 9px;
+}
+.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 10px 0;
+  padding: 16px;
+  font-size: 16px;
+}
+.choice small {
+  display: block;
+  font-weight: 400;
+  margin-top: 5px;
+}
+.choice[aria-pressed="true"] {
+  background: var(--chip);
+  outline: 2px solid #80a448;
+}
+.choice[aria-pressed="true"] b:before {
+  content: "✓ ";
+  color: #688937;
+}
+.portion {
+  margin: 12px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.portion label {
+  flex: 1;
+  min-width: 0;
+}
+.summary {
+  padding: 10px 16px;
+}
+.summary .row {
+  margin-bottom: 3px;
+}
+.summary .row button {
+  background: var(--chip);
+}
+.summary > div:not(.row) {
+  font-size: 14px;
+}
+dialog .results {
+  height: 20dvh;
+}

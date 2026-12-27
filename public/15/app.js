@@ -88,6 +88,93 @@ function update(fn) {
 const range = Array.from({ length: 7 }, (_, i) => i - 6);
 const weekday = (n) =>
   ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][date(n).getDay()];
+const goals = [
+  "Organizar minhas refeições",
+  "Acompanhar minha hidratação",
+  "Registrar refeições e treinos",
+];
+const modes = ["Diário livre", "Plano do nutricionista"];
+const units = [
+  "g",
+  "ml",
+  "unidade(s)",
+  "colher(es)",
+  "xícara(s)",
+  "fatia(s)",
+  "porção(ões)",
+];
+function review() {
+  const dateKey = db.quiz?.review;
+  if (!dateKey) return "Sem data de revisão";
+  const days = Math.round(
+    (Date.parse(dateKey) - Date.parse(stamp(0))) / 86400000,
+  );
+  const label =
+    days < 0
+      ? "Hora de rever o plano"
+      : days === 0
+        ? "Revisão hoje"
+        : days === 1
+          ? "Revisão amanhã"
+          : "Revisão em " + days + " dias";
+  return label + " · " + dateKey.split("-").reverse().join("/");
+}
+function summary() {
+  if (!db.quiz) return btn("quiz", "Escolher meu plano", "wide");
+  return `<section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><div>${goals[db.quiz.goal]}</div><small>${review()}</small></section>`;
+}
+function quiz() {
+  const draft = { goal: 0, mode: 0, review: "", ...db.quiz };
+  function step(n) {
+    const list = n === 0 ? goals : modes;
+    const field = n === 0 ? "goal" : "mode";
+    modal(
+      "Seu plano",
+      `<div class="quiz"><small>ETAPA ${n + 1} DE 3</small><progress value="${n + 1}" max="3"></progress>
+   <h2>${["O que você quer acompanhar?", "Como quer organizar o dia?", "Quando quer rever seu plano?"][n]}</h2>
+   ${n < 2 ? list.map((name, j) => `<button class="choice" aria-pressed="${draft[field] === j}" data-choice="${j}"><b>${name}</b>${n === 1 ? `<small>${j ? "Cadastre as porções indicadas para cada refeição e use no diário." : "Escolha os alimentos e registre as quantidades quando quiser."}</small>` : ""}</button>`).join("") : `<p>Escolha uma data para conferir sua rotina. Você pode mudar essa data depois.</p><label>Data de revisão (opcional)<input type="date" id="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? draft.review : ""}"></label><section class="card"><b>${modes[draft.mode]}</b><p>${goals[draft.goal]}</p></section>`}
+   <div class="actions">${n ? btn("back", "Voltar") : ""}${btn("next", n === 2 ? "Salvar plano" : "Continuar", "primary")}</div></div>`,
+    );
+    dialog.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.choice != null) {
+        draft[field] = Number(b.dataset.choice);
+        dialog
+          .querySelectorAll(".choice")
+          .forEach((a, j) =>
+            a.setAttribute("aria-pressed", draft[field] === j),
+          );
+        return;
+      }
+      if (n === 2) draft.review = $("#review").value;
+      if (b.dataset.do === "back") return step(n - 1);
+      if (b.dataset.do !== "next") return;
+      if (n < 2) return step(n + 1);
+      if (!$("#review").reportValidity()) return;
+      db.quiz = draft;
+      dialog.close();
+      tab = draft.mode ? 1 : 0;
+      offset = 0;
+      save("Plano salvo.");
+      scrollTo(0, 0);
+    };
+  }
+  step(0);
+}
+function describe(items, amounts = {}) {
+  return items
+    .map((f) => {
+      const a = amounts?.[f];
+      return a?.value ? f + " · " + a.value + " " + a.unit : f;
+    })
+    .join(", ");
+}
+
+function waterCard(d) {
+  return `  <section class="card row"><div><b>Água</b><small> · ${d.water * 250} ml</small></div><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></section>
+`;
+}
 function today() {
   const d = day(offset);
   const total = d.checks.filter(Boolean).length;
@@ -103,20 +190,22 @@ function today() {
     total === 4 ? "Revisar dia" : "Escolher alimentos",
     "primary",
   )}</section>
+  ${summary()}
+  ${db.quiz?.goal === 1 ? waterCard(d) : ""}
   <div class="row"><h2>Refeições</h2>${btn("repeat", "Repetir ontem")}</div>
-  <div class="grid">${meals.map((name, i) => btn("meal:" + i, `<span class="badge">${icon(i + 4)}</span><span class="wrap">${name}<small>${esc([d.checks[i], d.items[i].join(", ")].filter(Boolean).join(" · ") || "Adicionar alimentos")}</small></span>${icon(10)}`, "meal")).join("")}</div>
-  <section class="card row"><div><b>Água</b><small> · ${d.water * 250} ml</small></div><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></section>
-  <section class="card row"><b>Treino</b>${btn("train", d.train ? "Feito ✓" : "Marcar como feito", d.train ? "active" : "")}</section>
+  <div class="grid">${meals.map((name, i) => btn("meal:" + i, `<span class="badge">${icon(i + 4)}</span><span class="wrap">${name}<small>${esc([d.checks[i], describe(d.items[i], d.amounts?.[i])].filter(Boolean).join(" · ") || "Adicionar alimentos")}</small></span>${icon(10)}`, "meal")).join("")}</div>
+${db.quiz?.goal === 1 ? "" : waterCard(d)}
+  <section class="card row"><b>${db.quiz?.goal === 2 ? "Treino do dia" : "Treino"}</b>${btn("train", d.train ? "Feito ✓" : "Marcar como feito", d.train ? "active" : "")}</section>
   <p>Registre o dia como foi. Tudo bem mudar de ideia.</p>`;
 }
 function plan() {
-  return `<h1>Meu plano</h1><p>Registre as orientações do seu nutricionista. As anotações ficam disponíveis todos os dias.</p>
-  <form id="plan">${meals.map((m, i) => `<label>${m}<textarea name="p${i}" rows="3" maxlength="1500" placeholder="Alimentos, porções e opções de troca">${esc(db.plan[i])}</textarea></label>`).join("")}
+  return `<h1>Meu plano</h1>${summary()}<p>Registre as orientações do seu nutricionista. As anotações ficam disponíveis todos os dias.</p>
+  <form id="plan">${meals.map((m, i) => `<section class="card"><b>${m}</b><p class="wrap">${esc(describe(db.templates?.[i]?.items || [], db.templates?.[i]?.amounts) || "Sem porções cadastradas")}</p>${btn("template:" + i, "Editar alimentos e porções", "wide")}<label>Observações<textarea name="p${i}" rows="3" maxlength="1500" placeholder="Alimentos, porções e opções de troca">${esc(db.plan[i])}</textarea></label></section>`).join("")}
   <button class="primary wide">Salvar plano</button></form>`;
 }
 function progress() {
   const week = range.map((n) => day(n));
-  return `<h1>Progresso</h1><p>Últimos 7 dias · ${date(-6).toLocaleDateString("pt-BR")} a ${date().toLocaleDateString("pt-BR")}</p>
+  return `<h1>Progresso</h1>${summary()}<p>Últimos 7 dias · ${date(-6).toLocaleDateString("pt-BR")} a ${date().toLocaleDateString("pt-BR")}</p>
   <section class="card"><b>Refeições registradas</b>
   <div class="chart">${week
     .map((d, i) => {
@@ -153,7 +242,7 @@ function progress() {
     .join("")}`;
 }
 function profile() {
-  return `<h1>Perfil</h1><p>Preenchimento opcional. Os dados ficam neste navegador e podem ser vistos por quem usa o mesmo perfil do dispositivo.</p>
+  return `<h1>Perfil</h1>${btn("quiz", "Refazer quiz inicial", "wide")}<p>Preenchimento opcional. Os dados ficam neste navegador e podem ser vistos por quem usa o mesmo perfil do dispositivo.</p>
   <form id="profile">${[
     ["nome", "Como quer ser chamado?"],
     ["restricoes", "Restrições alimentares"],
@@ -166,7 +255,7 @@ function profile() {
     .join("")}
   <p>Confira os ingredientes de cada alimento. A busca não filtra alergias.</p><button class="wide primary">Salvar perfil</button></form>
   ${btn("alerts", "Meus lembretes", "wide")}
-  <a href="https://sistema-8-semanas.vercel.app/" class="wide">Voltar ao Sistema de treinos</a>
+  <a href="https://sistema-8-semanas.vercel.app/?treinos=1" class="wide">Voltar ao Sistema de treinos</a>
   <h2>Privacidade</h2><p>O 15% não cria conta nem sincroniza seu diário. Limpar os dados do navegador também apaga os registros.</p>
   ${btn("erase", "Apagar dados do 15%", "wide danger")}
   <small>Alimentos com nomes adaptados da <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · 4ª edição</a></small>`;
@@ -198,19 +287,39 @@ const normalize = (s) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-function edit(i) {
+function edit(i, template = false) {
   const selectedDay = stamp(offset);
   const d = day(offset);
-  const chosen = new Set(d.items[i]);
+  const planned = db.templates?.[i] || { items: [], amounts: {} };
+  const chosen = new Set(template ? planned.items : d.items[i]);
+  const amounts = structuredClone(
+    (template ? planned.amounts : d.amounts?.[i]) || {},
+  );
+  const fromPlan = !template && planned.items.length > 0;
+  const suggest =
+    fromPlan &&
+    db.quiz?.mode === 1 &&
+    offset === 0 &&
+    !chosen.size &&
+    !d.checks[i];
+  function usePlan() {
+    for (const f of planned.items) {
+      chosen.add(f);
+      if (planned.amounts[f]) amounts[f] = { ...planned.amounts[f] };
+    }
+  }
+  if (suggest) usePlan();
+
   let status = d.checks[i];
   modal(
-    meals[i],
-    `<p class="wrap">${esc(db.plan[i] || "Escolha os alimentos desta refeição.")}</p>
+    (template ? "Plano · " : "") + meals[i],
+    `${fromPlan ? `<section class="card"><b>Porções do seu plano</b><p class="wrap">${esc(describe(planned.items, planned.amounts))}</p>${btn("apply", "Usar porções do plano")}</section>` : ""}<p class="wrap">${esc(db.plan[i] || "Escolha os alimentos desta refeição.")}</p>
   ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
   <input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
-  <div class="results"></div><div id="chosen" class="actions"></div>
-  <small>Como foi a refeição?</small><div id="checks" class="actions"></div>
-  <button class="wide primary" id="done">Salvar refeição</button>`,
+  <div class="results"></div><div id="chosen"></div>
+  <div ${template ? "hidden" : ""}>
+  <small>Como foi a refeição?</small><div id="checks" class="actions"></div></div>
+  <button class="wide primary" id="done">${template ? "Salvar porções" : "Salvar refeição"}</button>`,
   );
   const refresh = () => {
     const query = normalize($("#search").value.trim());
@@ -227,15 +336,35 @@ function edit(i) {
         )
         .join("") || "<p>Nenhum resultado. Tente outro nome.</p>";
     $("#chosen").innerHTML = [...chosen]
-      .map((f) => btn("food:" + foods.indexOf(f), esc(f) + " ×"))
+      .map((f) => {
+        const id = foods.indexOf(f);
+        const a = amounts[f] || {};
+        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div><div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${a.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div></div>`;
+      })
       .join("");
     $("#checks").innerHTML = ["Feita", "Troquei", "Pulei"]
       .map((f) => btn("check:" + f, f, status === f ? "active" : ""))
       .join("");
   };
+  $("#chosen").oninput = (e) => {
+    const input = e.target;
+    const id = input.dataset.amt ?? input.dataset.unit;
+    if (id === undefined) return;
+    const f = foods[id];
+    const value = $('[data-amt="' + id + '"]')
+      .value.trim()
+      .replace(".", ",");
+    amounts[f] = { value, unit: $('[data-unit="' + id + '"]').value };
+    input.setCustomValidity("");
+  };
   $("#search").oninput = refresh;
   dialog.onclick = (e) => {
     const [op, v] = (e.target.closest("button")?.dataset.do || "").split(":");
+    if (op === "apply") {
+      usePlan();
+      refresh();
+      return;
+    }
     if (op === "food") {
       const f = foods[v];
       chosen.has(f) ? chosen.delete(f) : chosen.add(f);
@@ -244,7 +373,33 @@ function edit(i) {
     refresh();
   };
   $("#done").onclick = () => {
+    const saved = {};
+    for (const f of chosen) {
+      const a = amounts[f];
+      if (!a?.value) continue;
+      if (
+        !/^[0-9]+(,[0-9]+)?$/.test(a.value) ||
+        Number(a.value.replace(",", ".")) <= 0
+      ) {
+        const input = $('[data-amt="' + foods.indexOf(f) + '"]');
+        input.setCustomValidity(
+          "Digite uma quantidade positiva ou deixe o campo vazio.",
+        );
+        input.reportValidity();
+        return;
+      }
+      saved[f] = a;
+    }
     dialog.close();
+    if (template) {
+      db.plan = meals.map((_, j) => $("#plan textarea[name=p" + j + "]").value);
+      db.templates ??= {};
+      db.templates[i] = { items: [...chosen], amounts: saved };
+      save("Porções salvas no plano.");
+      return;
+    }
+    d.amounts ??= {};
+    d.amounts[i] = saved;
     d.items[i] = [...chosen];
     d.checks[i] = status || "";
     db.days[selectedDay] = d;
@@ -285,6 +440,12 @@ document.addEventListener("click", async (e) => {
       render();
       scrollTo(0, 0);
       break;
+    case "quiz":
+      quiz();
+      break;
+    case "template":
+      edit(i, true);
+      break;
     case "meal":
       edit(i);
       break;
@@ -301,12 +462,13 @@ document.addEventListener("click", async (e) => {
       const previous = day(offset - 1);
       if (!previous.items.some((a) => a.length))
         return toast("Nenhum alimento no dia anterior.");
-      update(
-        (d) =>
-          (d.items = d.items.map((a, j) => [
-            ...new Set([...a, ...previous.items[j]]),
-          ])),
-      );
+      update((d) => {
+        d.amounts ??= {};
+        d.items = d.items.map((a, j) => {
+          d.amounts[j] = { ...previous.amounts?.[j], ...d.amounts[j] };
+          return [...new Set([...a, ...previous.items[j]])];
+        });
+      });
       toast("Alimentos adicionados. Marcações preservadas.");
       break;
     }
@@ -381,7 +543,9 @@ const reminders = [
 const times = ["08:00", "12:30", "15:00", "20:00", "09:00"];
 const worker =
   "serviceWorker" in navigator
-    ? navigator.serviceWorker.register("./sw.js").catch(() => null)
+    ? navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .catch(() => null)
     : Promise.resolve(null);
 function alerts() {
   modal(
@@ -527,5 +691,29 @@ function tick() {
   if (due.length) toast("Quando puder · " + due.join(" · "));
 }
 render();
+if (!db.quiz) quiz();
 setInterval(tick, 15000);
 document.addEventListener("visibilitychange", tick);
+// Recheck a long-lived installed app when it returns to the foreground.
+if ("serviceWorker" in navigator) {
+  let controlled =
+    navigator.serviceWorker.controller?.scriptURL ===
+    new URL("sw.js", document.baseURI).href;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    if (document.querySelector("#newVersion")) return;
+    const button = document.createElement("button");
+    button.id = "newVersion";
+    button.textContent = "Nova versão · atualizar agora";
+    button.className = "wide primary";
+    button.onclick = () => location.reload();
+    $("main").before(button);
+  });
+  document.addEventListener("visibilitychange", async () => {
+    if (!document.hidden && navigator.onLine)
+      (await worker)?.update().catch(() => {});
+  });
+}

@@ -1,5 +1,5 @@
 const root = self.registration.scope;
-const cacheName = "s8-" + root + "-v21";
+const cacheName = "s8-" + root + "-v22";
 const paths = [
   "./",
   "manifest.webmanifest",
@@ -62,12 +62,12 @@ self.addEventListener("notificationclick", (e) => {
   e.waitUntil(
     (async () => {
       for (const c of await clients.matchAll({ type: "window" }))
-        if (c.url.startsWith(root)) {
+        if (c.url.startsWith(root) && !c.url.startsWith(root + "15/")) {
           await c.focus();
           c.postMessage("today");
           return;
         }
-      await clients.openWindow(root);
+      await clients.openWindow(root + "?treinos=1");
     })(),
   );
 });
