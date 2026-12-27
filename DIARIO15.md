@@ -2,11 +2,19 @@
 
 A raiz online abre o diário. Os treinos continuam em `/?treinos=1`. Abra **Ajustes → 15% · Diário alimentar** em qualquer ciclo, ou acesse `/15/` com a barra final no site publicado. Para instalar, abra esse endereço em uma aba do navegador e use a opção de adicionar à tela inicial. No iPhone, use o menu Compartilhar. O primeiro carregamento precisa de internet. 
 
-O diário é local e independente do login de treinos. Não há sincronização entre dispositivos ou isolamento entre contas de treino no mesmo perfil de navegador. Use um dispositivo privado. O perfil, as anotações e os registros são armazenados sem criptografia adicional. Apague em Perfil antes de compartilhar o dispositivo. Os nomes dos alimentos foram adaptados da [TACO, 4ª edição](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf). Não há indicação de porções, diagnóstico, cálculo corporal ou filtro automático de alergias.
+## Conta e dados
+
+Na Vercel, o diário e os treinos usam a mesma conta Supabase. O histórico de treinos concluídos é lido pelo diário. O controle manual do diário não cria séries ou treinos concluídos no módulo de treinamento. O acesso sem conta fica no navegador. No primeiro acesso, os registros anteriores continuam em **Continuar sem conta**. A importação pelo Perfil exige confirmação e substitui o diário atual. Para combinar bases diferentes, exporte ambas antes de decidir qual restaurar.
+
+O diário sincroniza os registros da conta ao salvar, reconectar e voltar ao app. Quando duas cópias divergem, abra Perfil, exporte o conteúdo local antes de escolher a versão remota e reconcilie os dados. A limpeza do diário mantém uma referência de versão vazia para impedir a restauração acidental por clientes antigos. Excluir a conta exige senha e confirmação e também remove treinos, fotos, medidas e inscrições vinculadas à conta na nuvem. Cópias exportadas, dados de visitante e caches em outros dispositivos devem ser limpos separadamente.
+
+O armazenamento local, incluindo dados de saúde opcionais e arquivos JSON, não tem criptografia adicional. Use um aparelho privado. Na prévia privada, o login compartilha a conta, mas é preciso entrar separadamente em cada domínio. Para recuperação, use a Vercel e configure no Supabase Auth a URL de retorno https://sistema-8-semanas.vercel.app/15/ e o envio de e-mails.
+
+Os nomes dos alimentos foram adaptados da [TACO, 4ª edição](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf). Não há indicação de porções, diagnóstico, cálculo corporal ou filtro automático de alergias.
 
 ## Teste
 
-Na raiz, após instalar as dependências e o navegador do Playwright, rode `python -m http.server 8173 -d public` e em outro terminal `node diario-test.mjs`. Para testar a compilação use `npm run build` e sirva dist no lugar de public. O diretório public/15 é copiado sem transformação. Ao mudar seus arquivos atualize a versão do cache em sw.js.
+Na raiz, após instalar as dependências e o navegador do Playwright, rode `node preparo-diario.mjs public/15`, depois `python -m http.server 8173 -d public` e em outro terminal `node diario-test.mjs` e `node diario-account-test.mjs` (conta simulada). Para testar a compilação use `npm run build` e sirva dist no lugar de public. O build copia a distribuição UMD do SDK instalado para dist/15. Ao mudar seus arquivos atualize a versão do cache em sw.js.
 
 ## Lembretes
 

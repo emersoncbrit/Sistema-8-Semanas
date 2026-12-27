@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   const headers = {
     "Access-Control-Allow-Origin": origins.has(origin) ? origin : "null",
     Vary: "Origin",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Headers": "content-type,authorization",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     "Cache-Control": "no-store",
     "Content-Type": "application/json",
@@ -152,7 +152,17 @@ Deno.serve(async (req) => {
     } catch {
       return reply({}, 400);
     }
+    let owner: string | null = null;
+    const authorization = req.headers.get("authorization");
+    if (authorization) {
+      const jwt = authorization.match(/^Bearer (.+)$/i)?.[1];
+      if (!jwt) return reply({}, 401);
+      const { data, error } = await db.auth.getUser(jwt);
+      if (error || !data.user) return reply({}, 401);
+      owner = data.user.id;
+    }
     const payload = {
+      owner,
       zone,
       schedule,
       expires: new Date(Date.now() + 90 * 86400000).toISOString(),

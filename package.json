@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node trimester-test.mjs && node volume-test.mjs && node cycle-test.mjs && node level-test.mjs",
-    "build": "vite build",
-    "dev": "vite"
+    "build": "vite build && node preparo-diario.mjs",
+    "dev": "node preparo-diario.mjs public/15 && vite"
   },
   "keywords": [],
   "author": "",
@@ -27,3 +27,4 @@
     "vite-plugin-singlefile": "^2.3.4"
   }
 }
+

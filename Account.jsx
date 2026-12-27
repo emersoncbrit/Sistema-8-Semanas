@@ -99,6 +99,11 @@ export default function Account({ App }) {
     if (user) {
       await queue;
       await stopOnLogout(db, user).catch(() => {});
+      // Preserve unsent offline records; the diary keeps them scoped to this account.
+      const diaryKey = "diario15-user:" + user;
+      try {
+        if (!JSON.parse(read(diaryKey) || "null")?.dirty) localStorage.removeItem(diaryKey);
+      } catch {}
       await db.auth.signOut({ scope: "local" });
       U(null);
       A(null);
@@ -202,6 +207,7 @@ export default function Account({ App }) {
         >
           {signup ? "Já tenho conta" : "Criar conta"}
         </button>
+        <button onClick={() => window.location.assign("./15/")}>15% · Diário e recuperação de senha</button>
         <button onClick={() => mode(true)}>Continuar sem conta</button>
       </footer>
     </main>
