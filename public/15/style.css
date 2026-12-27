@@ -973,3 +973,34 @@ dialog.editor.withItems .results {
 dialog.editor {
   scroll-padding-bottom: 84px;
 }
+.picks {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.picks select {
+  margin: 8px 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.chips button {
+  font-size: 14px;
+  padding: 8px 11px;
+  min-height: 42px;
+  border-radius: 20px;
+}
+.chips .picked,
+.picks button {
+  background: var(--chip);
+}
+#fastFoods .chips {
+  max-height: 100px;
+  overflow: auto;
+}
+.portion .wrap {
+  display: block;
+  margin: 8px 0;
+}

@@ -333,9 +333,30 @@ function daySummary(d) {
     "<small>Porções registradas, exceto refeições puladas. TACO 4ª ed. e leite integral UHT Italac. Valores variam conforme o preparo e a marca.</small></section>"
   );
 }
+function favorites(i) {
+  const items = db.quiz?.favorites?.[i];
+  return Array.isArray(items) ? foods.filter((f) => items.includes(f)) : [];
+}
+function recentFoods(i, dayKey) {
+  const history = Object.keys(db.days)
+    .filter((k) => k < dayKey)
+    .sort()
+    .reverse()
+    .slice(0, 14);
+  const counts = new Map();
+  for (const k of history) {
+    const d = db.days[k];
+    if (d.checks[i] === "Pulei") continue;
+    for (const f of d.items[i]) counts.set(f, (counts.get(f) || 0) + 1);
+  }
+  return [...counts.keys()]
+    .sort((a, b) => counts.get(b) - counts.get(a))
+    .slice(0, 5);
+}
 function quiz(n = 0) {
   if (!draft)
     draft = {
+      favorites: meals.map((_, i) => favorites(i)),
       extra: { ...db.profile },
       mode: db.quiz?.mode ?? null,
       goal: 0,
@@ -393,15 +414,52 @@ function quiz(n = 0) {
       profileInputs(health, draft.extra),
     ],
     [
+      "O que gosta de comer em cada refeição?",
+      "Escolha seus favoritos. Eles vão aparecer primeiro quando você montar o prato. Você pode deixar em branco.",
+      meals
+        .map(
+          (m, i) =>
+            `<section class="picks"><b>${m}</b><select aria-label="Adicionar favorito ao ${m}" data-pick="${i}"><option value="">Adicionar alimento…</option>${foods.map((f, j) => `<option value="${j}">${esc(f)}</option>`).join("")}</select><div class="chips" id="fav${i}"></div></section>`,
+        )
+        .join(""),
+    ],
+    [
       "Tudo certo para começar?",
       "Confira seu plano e escolha quando quer rever a rotina.",
-      `${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
+      `${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div><small class="wrap">${esc(draft.favorites[i].join(", "))}</small>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
     ],
   ];
   const [title, copy, fields] = steps[n];
   $("main").innerHTML =
     `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE ${steps.length}</small>${db.quiz ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="${steps.length}"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === steps.length - 1 ? "Concluir" : "Continuar"}</button></div></form>`;
   const form = $("#setup");
+  if (n === 6) {
+    const paint = (i) => {
+      const box = $("#fav" + i);
+      box.replaceChildren();
+      for (const f of draft.favorites[i]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = f + " ×";
+        b.setAttribute("aria-label", "Remover " + f);
+        b.onclick = () => {
+          draft.favorites[i] = draft.favorites[i].filter((x) => x !== f);
+          paint(i);
+        };
+        box.append(b);
+      }
+    };
+    for (const select of form.querySelectorAll("[data-pick]")) {
+      const i = Number(select.dataset.pick);
+      paint(i);
+      select.onchange = () => {
+        const f = foods[select.value];
+        if (f && !draft.favorites[i].includes(f)) draft.favorites[i].push(f);
+        select.value = "";
+        paint(i);
+      };
+    }
+  }
   function collect() {
     const data = new FormData(form);
     if (n === 1)
@@ -439,7 +497,7 @@ function quiz(n = 0) {
     if (n < steps.length - 1) return quiz(n + 1);
     const { nome, preferencias, restricoes, extra, ...choices } = draft;
     db.profile = { ...db.profile, ...extra, nome, preferencias, restricoes };
-    db.quiz = { ...choices, version: 3 };
+    db.quiz = { ...choices, version: 4 };
     draft = null;
     setupOpen = false;
     section = "";
@@ -459,8 +517,10 @@ function mealCards(d, template = false) {
       const fallback = template
         ? "Definir porções"
         : planned.items.length
-          ? "Usar meu plano"
-          : "Adicionar alimentos";
+          ? "Escolher alimentos do plano"
+          : favorites(i).length
+            ? "Escolher entre meus favoritos"
+            : "Escolher alimentos";
       return btn(
         (template ? "template:" : "meal:") + i,
         `${dish(i)}<span class="mealText"><small>${esc(timeOf(i))} ${check ? " · " + esc(check) : ""}</small><b>${name}</b><span class="wrap">${esc(line || fallback)}</span>${check === "Pulei" ? "" : breakdown(pairs(items, template ? planned.amounts : d.amounts?.[i]), true)}</span><span class="mealAction">${icon(items.length || check ? 10 : 11)}</span>`,
@@ -474,7 +534,7 @@ function today() {
     total = d.items.filter((items, i) => items.length || d.checks[i]).length;
   return `<div class="row dayTitle"><div><small>${date(offset).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${offset ? "Refeições" : "Hoje"}</h1></div>${btn("repeat", "Repetir ontem", "repeat")}</div>
  <div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
- ${db.quiz.version !== 3 ? btn("quiz", "Completar meu perfil · novo quiz", "wide primary") : ""}
+ ${db.quiz.version !== 4 ? btn("favorites", "Escolher favoritos por refeição", "wide primary") : ""}
  ${db.quiz.review && db.quiz.review <= stamp(0) && !offset ? btn("review", "Rever minha rotina", "wide primary") : ""}
  <div class="row heading"><h2>Minhas refeições</h2><small>${total} de 4 registradas</small></div>
  ${daySummary(d)}${mealCards(d)}
@@ -483,7 +543,7 @@ function today() {
 }
 function plan() {
   return `<h1>Meu plano</h1><section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><small>${review()}</small></section>
- <h2>Cardápio</h2><p>Abra uma refeição para guardar alimentos, porções e orientações do seu nutricionista.</p>${mealCards(null, true)}`;
+ <h2>Cardápio</h2><p>Cadastre as porções indicadas pelo nutricionista. No modo Plano do nutricionista, ao escolher um alimento em Hoje, a porção da mesma refeição aparece para você conferir. Não há ajuste automático por peso ou prazo.</p>${mealCards(null, true)}`;
 }
 function describe(items, amounts = {}) {
   return items
@@ -614,29 +674,33 @@ function edit(i, template = false) {
     (template ? planned.amounts : d.amounts?.[i]) || {},
   );
   const fromPlan = !template && planned.items.length > 0;
-  const suggest =
-    fromPlan &&
-    db.quiz?.mode === 1 &&
-    offset === 0 &&
-    !chosen.size &&
-    !d.checks[i];
-  function usePlan() {
-    for (const f of planned.items) {
-      chosen.add(f);
-      if (planned.amounts[f]) amounts[f] = { ...planned.amounts[f] };
-    }
+  const auto = fromPlan && db.quiz.mode === 1 && offset === 0;
+  const reference = (f) =>
+    planned.items.includes(f) && planned.amounts?.[f]?.value
+      ? planned.amounts[f]
+      : null;
+  function add(f, apply = auto) {
+    chosen.add(f);
+    if (apply && reference(f) && !Object.hasOwn(amounts, f))
+      amounts[f] = { ...reference(f) };
   }
-  if (suggest) usePlan();
-
+  const pins = favorites(i);
+  const quick = [
+    ...new Set([
+      ...(template ? [] : planned.items),
+      ...pins,
+      ...recentFoods(i, selectedDay),
+    ]),
+  ];
   let status = template ? "" : d.checks[i];
   modal(
     (template ? "Plano · " : "") + meals[i],
     `<div class="plateIntro">${dish(i)}<div><small>${esc(timeOf(i))} · ${template ? "MEU PLANO" : date(offset).toLocaleDateString("pt-BR")}</small><b id="totalFoods"></b></div></div>
-    ${fromPlan ? `<section class="card"><b>Porções do seu plano</b><p class="wrap">${esc(describe(planned.items, planned.amounts))}</p>${btn("apply", "Usar porções do plano")}</section>` : ""}${!template && db.plan[i] ? `<p class="wrap">${esc(db.plan[i])}</p>` : ""}
+    ${fromPlan ? `<p>${auto ? "Escolha os alimentos. Confira as porções do plano antes de salvar." : "Use os atalhos ou adicione o plano completo."}</p>${btn("apply", "Adicionar cardápio do plano")}` : ""}${!template && db.plan[i] ? `<p class="wrap">${esc(db.plan[i])}</p>` : ""}
   ${db.profile.preferencias ? `<p class="wrap">Preferências · ${esc(db.profile.preferencias)}</p>` : ""}
   ${db.profile.alergias ? `<p class="wrap"><b>Alergias e intolerâncias</b> · ${esc(db.profile.alergias)}. Confira os ingredientes.</p>` : ""}
   ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
-  <input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
+  <div id="fastFoods"></div><input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
   <div id="filters"></div><div class="results"></div><div id="chosen"></div><div id="estimate" aria-live="polite"></div>
   ${template ? `<label>Orientações e trocas<textarea id="instructions" maxlength="1500" rows="3" placeholder="Anote as orientações recebidas">${esc(db.plan[i])}</textarea></label>` : ""}
   <div ${template ? "hidden" : ""}>
@@ -656,6 +720,9 @@ function edit(i, template = false) {
   };
   const refresh = () => {
     recalc();
+    $("#fastFoods").innerHTML = quick.length
+      ? `<small>Do plano, favoritos e recentes</small><div class="chips">${quick.map((f) => btn("quick:" + foods.indexOf(f), esc(f) + (chosen.has(f) ? " ✓" : " +"), chosen.has(f) ? "picked" : "")).join("")}</div>`
+      : "";
     $("#totalFoods").textContent =
       chosen.size === 0
         ? "Escolha seus alimentos"
@@ -685,7 +752,14 @@ function edit(i, template = false) {
       .map((f) => {
         const id = foods.indexOf(f);
         const a = amounts[f] || {};
-        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div><div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label></div>`;
+        const hint = template
+          ? ""
+          : reference(f)
+            ? "Porção do plano · " + describe([f], planned.amounts)
+            : db.quiz.mode === 1
+              ? "Sem porção cadastrada para esta refeição."
+              : "";
+        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div>${hint ? `<small class="wrap">${esc(hint)}</small>` : ""}<div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label></div>`;
       })
       .join("");
     $("#checks").innerHTML = ["Feita", "Troquei", "Pulei"]
@@ -718,13 +792,13 @@ function edit(i, template = false) {
       return;
     }
     if (op === "apply") {
-      usePlan();
+      for (const f of planned.items) add(f, true);
       refresh();
       return;
     }
-    if (op === "food") {
+    if (op === "food" || op === "quick") {
       const f = foods[v];
-      chosen.has(f) ? chosen.delete(f) : chosen.add(f);
+      chosen.has(f) ? chosen.delete(f) : add(f);
     } else if (op === "check") status = status === v ? "" : v;
     else return;
     refresh();
@@ -838,6 +912,9 @@ document.addEventListener("click", async (e) => {
         "Revisão da rotina",
         `<p>O que funcionou nas últimas duas semanas? Anote o que quer conversar com seu nutricionista.</p><form id="reviewForm"><label>Minha anotação<textarea name="notes" rows="4" maxlength="1000"></textarea></label><button class="wide primary">Salvar e rever em 14 dias</button></form>`,
       );
+      break;
+    case "favorites":
+      quiz(6);
       break;
     case "quiz":
       quiz();
