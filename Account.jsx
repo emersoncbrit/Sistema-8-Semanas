@@ -36,11 +36,6 @@ export function upload(id, p) {
 }
 export default function Account({ App }) {
   const [user, U] = useState(undefined),
-    [guest, G] = useState(
-      () =>
-        read("guest-mode") === "yes" ||
-        (!!read(guestKey) && read("guest-mode") !== "no"),
-    ),
     [active, A] = useState(null),
     [signup, S] = useState(false),
     [busy, B] = useState(false),
@@ -88,7 +83,7 @@ export default function Account({ App }) {
     };
   }, [user, retry]);
   function mode(v) {
-    G(v);
+
     M("");
     try {
       localStorage.setItem("guest-mode", v ? "yes" : "no");
@@ -142,8 +137,6 @@ export default function Account({ App }) {
   if (user === undefined) return <main>Carregando…</main>;
   if (user && active?.id === user)
     return <App key={user} account={active} leave={leave} />;
-  if (!user && guest)
-    return <App key="guest" account={{ key: guestKey }} leave={leave} />;
   if (user)
     return (
       <main>
@@ -208,7 +201,7 @@ export default function Account({ App }) {
           {signup ? "Já tenho conta" : "Criar conta"}
         </button>
         <button onClick={() => window.location.assign("./15/")}>15% · Diário e recuperação de senha</button>
-        <button onClick={() => mode(true)}>Continuar sem conta</button>
+
       </footer>
     </main>
   );

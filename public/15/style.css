@@ -465,3 +465,456 @@ dialog .results {
   padding: 10px;
   border-radius: 12px;
 }
+:root {
+  --bg: #f8f8f3;
+  --ink: #18372c;
+  --muted: #53655e;
+  --chip: #eaf2dc;
+  --lime: #d6fa89;
+}
+:root.dark {
+  --bg: #121916;
+  --ink: #f5f9ed;
+  --muted: #afc2b7;
+  --chip: #304532;
+}
+header strong {
+  font-family: system-ui;
+  letter-spacing: -3px;
+  line-height: 1;
+}
+header strong span {
+  padding: 0 5px 2px 1px;
+}
+.primary {
+  background: #193e30;
+  padding: 14px 18px;
+}
+.cover {
+  border-radius: 25px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--lime);
+  color: #16382a;
+  display: flex;
+  align-items: center;
+  padding: 23px;
+  min-height: 172px;
+}
+.cover h1 {
+  font-size: clamp(34px, 9vw, 45px);
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.cover small,
+.quiz small:first-child,
+.dayTitle small,
+.plateIntro small {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cover small {
+  color: inherit;
+  display: block;
+  margin-bottom: 10px;
+}
+.dish {
+  display: block;
+  background-image: url("refeicoes.webp");
+  background-size: 202% 202%;
+  background-position: 0 0;
+  aspect-ratio: 1;
+  flex: none;
+  background-color: #e4ecd6;
+}
+.food1 {
+  background-position: 100% 0;
+}
+.food2 {
+  background-position: 0 100%;
+}
+.food3 {
+  background-position: 100% 100%;
+}
+.cover .dish {
+  position: absolute;
+  width: 57%;
+  max-width: 258px;
+  right: -8%;
+  border-radius: 50%;
+  transform: rotate(-14deg);
+  z-index: -1;
+}
+.signin .card {
+  margin-top: 16px;
+  padding: 20px;
+}
+.signin .card h2 {
+  font-size: 23px;
+}
+.signin .card input {
+  background: var(--bg);
+}
+.quiet {
+  border: none;
+  background: transparent;
+}
+.signin .card .quiet {
+  margin-bottom: -12px;
+}
+.onboarding main,
+.onboarding header {
+  max-width: 515px;
+  margin: auto;
+}
+.onboarding nav,
+.onboarding header div {
+  display: none;
+}
+.quiz {
+  padding-top: 0;
+}
+.quiz progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  display: block;
+  margin: 6px 0 28px;
+}
+.quiz progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 6px;
+}
+.quiz progress::-webkit-progress-value {
+  background: #679845;
+  border-radius: 6px;
+}
+.quiz h1 {
+  font-size: clamp(28px, 7.5vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -1.3px;
+}
+.quiz > p {
+  margin: 12px 0 23px;
+  font-size: 16px;
+}
+.choice {
+  position: relative;
+  padding: 20px 42px 20px 17px;
+  margin: 14px 0;
+  border-radius: 20px;
+}
+.choice:after {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  position: absolute;
+  top: 22px;
+  right: 16px;
+}
+.choice[aria-pressed="true"]:after {
+  background: #193e30;
+  box-shadow: inset 0 0 0 4px white;
+}
+.choice[aria-pressed="true"] b:before {
+  content: none;
+}
+.choice b {
+  font-size: 18px;
+}
+.choice small {
+  font-size: 15px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.quiz .actions {
+  margin-top: 26px;
+}
+.slot {
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 19px;
+  margin: 9px 0;
+}
+.slot .dish {
+  width: 50px;
+  border-radius: 14px;
+}
+.slot label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 0;
+}
+.slot input[type="time"] {
+  padding: 6px;
+  width: 112px;
+}
+.recap {
+  padding-top: 13px;
+}
+.dayTitle h1 {
+  font-size: 34px;
+}
+.week {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  padding: 6px;
+  margin: 14px 0 6px;
+}
+.week .on {
+  background: #193e30;
+}
+.heading h2 {
+  margin: 16px 0;
+}
+.heading small {
+  font-size: 12px;
+}
+.menuGrid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.mealTile {
+  padding: 8px;
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  border-radius: 23px;
+  min-height: 98px;
+  min-width: 0;
+}
+.mealTile .dish {
+  width: clamp(78px, 22vw, 112px);
+  border-radius: 16px;
+}
+.mealText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+  flex: 1;
+}
+.mealText small {
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.mealText b {
+  font-size: 17px;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+}
+.mealText .wrap {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mealAction {
+  flex: none;
+  margin-right: 5px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #1a362a;
+  background: var(--lime);
+}
+.logged .mealAction {
+  background: var(--chip);
+  color: var(--ink);
+}
+.logged small {
+  color: #578126;
+}
+.dark .logged small {
+  color: var(--lime);
+}
+.water {
+  padding: 10px 14px;
+  background: var(--chip);
+  border-radius: 19px;
+}
+.water b {
+  font-size: 14px;
+}
+.settings {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px;
+  width: 100%;
+  margin: 9px 0;
+}
+dialog.editor {
+  margin: 0 auto;
+  position: fixed;
+  width: min(100%, 760px);
+  height: 100dvh;
+  max-width: none;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: calc(env(safe-area-inset-top) + 15px) 17px
+    calc(env(safe-area-inset-bottom) + 10px);
+  overscroll-behavior: contain;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog.editor h2 {
+  font-size: 23px;
+}
+.plateIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px;
+  margin: 11px 0 15px;
+  background: var(--card);
+  border-radius: 20px;
+}
+.plateIntro .dish {
+  border-radius: 15px;
+  width: 82px;
+}
+.plateIntro b {
+  display: block;
+  font-size: 17px;
+}
+#filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+#filters button {
+  border-radius: 999px;
+  min-height: 38px;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 6px 13px;
+}
+dialog.editor .results {
+  height: clamp(158px, 29dvh, 340px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 6px;
+}
+.results button {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  margin: 0;
+  border-radius: 0;
+  font-weight: 500;
+}
+.portion {
+  border: 1px solid var(--line);
+  padding: 12px;
+  background: var(--card);
+  border-radius: 17px;
+}
+.portion label {
+  margin-bottom: 0;
+}
+.portion input,
+.portion select {
+  margin-bottom: 0;
+}
+#done {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 6px 0 8px var(--bg);
+}
+@media (min-width: 670px) {
+  .menuGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mealTile {
+    flex-wrap: wrap;
+    padding: 12px 12px 16px;
+    gap: 12px;
+  }
+  .mealTile .dish {
+    width: 100%;
+    aspect-ratio: 1.8;
+    position: relative;
+    background: none;
+    overflow: hidden;
+    background-color: #f6dfaa;
+  }
+  .mealTile .dish:before {
+    content: "";
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background-image: url("refeicoes.webp");
+    background-position: inherit;
+    background-size: 202% 202%;
+  }
+  .mealTile .food1 {
+    background-position: 100% 0;
+  }
+  .mealTile .food2 {
+    background-position: 0 100%;
+  }
+  .mealTile .food3 {
+    background-position: 100% 100%;
+  }
+  .mealText {
+    padding: 0 6px;
+  }
+  .mealText b {
+    font-size: 20px;
+  }
+  .mealAction {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 365px) {
+  .mealTile {
+    gap: 9px;
+  }
+  .mealText b {
+    font-size: 15px;
+  }
+  .cover {
+    padding: 16px;
+  }
+  .dayTitle small {
+    font-size: 10px;
+  }
+  .slot .dish {
+    width: 38px;
+  }
+  .slot label {
+    font-size: 13px;
+  }
+  .slot input[type="time"] {
+    width: 102px;
+  }
+}

@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const api = "https://sxvmjdqpzbxsjcccqouy.supabase.co/functions/v1/diario-push";
-let key = guestKey;
+let key = null;
 const empty = () => ({
   days: {},
   profile: {},
@@ -10,7 +10,7 @@ const empty = () => ({
 });
 let db = empty();
 const meals = ["Café da manhã", "Almoço", "Lanche", "Jantar"];
-const tabs = ["Hoje", "Plano", "Progresso", "Perfil"];
+const tabs = ["Hoje", "Plano", "Histórico", "Perfil"];
 const foods =
   "Arroz integral cozido|Arroz tipo 1 cozido|Aveia em flocos|Pão francês|Pão de forma integral|Macarrão de trigo|Farinha de mandioca|Cuscuz de milho cozido|Milho verde em conserva|Biscoito de polvilho doce|Feijão carioca cozido|Feijão preto cozido|Lentilha cozida|Grão-de-bico|Ervilha em conserva|Alface crespa|Tomate com semente|Cenoura crua|Batata inglesa cozida|Batata doce cozida|Mandioca cozida|Abóbora cabotiá cozida|Brócolis cozido|Couve refogada|Abobrinha italiana cozida|Pepino|Beterraba cozida|Cebola|Couve-flor cozida|Berinjela cozida|Banana prata|Maçã Fuji|Laranja pera|Mamão formosa|Manga Tommy Atkins|Abacaxi|Melancia|Abacate|Morango|Uva Itália|Leite integral|Iogurte natural|Queijo minas frescal|Ovo de galinha cozido|Peito de frango grelhado|Patinho grelhado|Sardinha assada|Atum em óleo|Castanha-do-Brasil|Amendoim torrado".split(
     "|",
@@ -59,7 +59,6 @@ const day = (n) =>
     items: [[], [], [], []],
     checks: [],
     water: 0,
-    train: false,
   };
 let tab = 0,
   offset = 0,
@@ -83,11 +82,6 @@ function update(fn) {
 const range = Array.from({ length: 7 }, (_, i) => i - 6);
 const weekday = (n) =>
   ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][date(n).getDay()];
-const goals = [
-  "Organizar minhas refeições",
-  "Acompanhar minha hidratação",
-  "Registrar refeições e treinos",
-];
 const modes = ["Diário livre", "Plano do nutricionista"];
 const units = [
   "g",
@@ -114,48 +108,143 @@ function review() {
           : "Revisão em " + days + " dias";
   return label + " · " + dateKey.split("-").reverse().join("/");
 }
-function summary() {
-  if (!db.quiz) return btn("quiz", "Escolher meu plano", "wide");
-  return `<section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><div>${goals[db.quiz.goal]}</div><small>${review()}</small></section>`;
-}
-function quiz() {
-  const draft = { goal: 0, mode: 0, review: stamp(14), ...db.quiz };
-  function step(n) {
-    const list = n === 0 ? goals : modes;
-    const field = n === 0 ? "goal" : "mode";
-    modal(
-      "Seu plano",
-      `<div class="quiz"><small>ETAPA ${n + 1} DE 3</small><progress value="${n + 1}" max="3"></progress>
-   <h2>${["O que você quer acompanhar?", "Como quer organizar o dia?", "Quando quer rever seu plano?"][n]}</h2>
-   ${n < 2 ? list.map((name, j) => `<button class="choice" aria-pressed="${draft[field] === j}" data-choice="${j}"><b>${name}</b>${n === 1 ? `<small>${j ? "Cadastre as porções indicadas para cada refeição e use no diário." : "Escolha os alimentos e registre as quantidades quando quiser."}</small>` : ""}</button>`).join("") : `<p>Sugerimos rever a rotina em duas semanas. Você pode mudar ou remover a data.</p><label>Data de revisão (opcional)<input type="date" id="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? draft.review : ""}"></label><section class="card"><b>${modes[draft.mode]}</b><p>${goals[draft.goal]}</p></section>`}
-   <div class="actions">${n ? btn("back", "Voltar") : ""}${btn("next", n === 2 ? "Salvar plano" : "Continuar", "primary")}</div></div>`,
-    );
-    dialog.onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.choice != null) {
-        draft[field] = Number(b.dataset.choice);
-        dialog
-          .querySelectorAll(".choice")
-          .forEach((a, j) =>
-            a.setAttribute("aria-pressed", draft[field] === j),
-          );
-        return;
-      }
-      if (n === 2) draft.review = $("#review").value;
-      if (b.dataset.do === "back") return step(n - 1);
-      if (b.dataset.do !== "next") return;
-      if (n < 2) return step(n + 1);
-      if (!$("#review").reportValidity()) return;
-      db.quiz = draft;
-      dialog.close();
-      tab = draft.mode ? 1 : 0;
-      offset = 0;
-      save("Plano salvo.");
-      scrollTo(0, 0);
+const defaultTimes = ["07:30", "12:30", "16:00", "19:30"];
+const timeOf = (i) => db.quiz?.hours?.[i] || defaultTimes[i];
+const dish = (i) => `<span class="dish food${i}" aria-hidden="true"></span>`;
+let setupOpen = false,
+  section = "",
+  draft = null;
+function quiz(n = 0) {
+  if (!draft)
+    draft = {
+      mode: db.quiz?.mode ?? null,
+      goal: 0,
+      nome: db.profile.nome || "",
+      restricoes: db.profile.restricoes || "",
+      preferencias: db.profile.preferencias || "",
+      hours: meals.map((_, i) => timeOf(i)),
+      review: db.quiz?.review ?? stamp(14),
     };
+  setupOpen = true;
+  document.body.classList.add("onboarding");
+  $("header div").hidden = true;
+  $("nav").replaceChildren();
+  const steps = [
+    [
+      "Como quer organizar suas refeições?",
+      "Escolha o formato do seu diário.",
+      modes
+        .map(
+          (m, i) =>
+            `<button type="button" class="choice" data-mode="${i}" aria-pressed="${draft.mode === i}"><b>${m}</b><small>${i ? "Guarde o cardápio e as porções que seu nutricionista indicou." : "Escolha os alimentos e registre suas refeições ao longo do dia."}</small></button>`,
+        )
+        .join(""),
+    ],
+    [
+      "O que costuma ir no seu prato?",
+      "Use estes campos para lembrar suas preferências ao escolher os alimentos. Todos são opcionais.",
+      `<label>Como quer ser chamado?<input name="nome" autocomplete="given-name" maxlength="60" placeholder="Seu nome" value="${esc(draft.nome)}"></label><label>Preferências alimentares<input name="preferencias" maxlength="240" placeholder="Ex. comida caseira, vegetariana" value="${esc(draft.preferencias)}"></label><label>Alimentos que evita<input name="restricoes" maxlength="240" placeholder="Ex. leite, amendoim" value="${esc(draft.restricoes)}"></label><p>Confira sempre os ingredientes. A busca não verifica alergias.</p>`,
+    ],
+    [
+      "Como é seu dia?",
+      "Ajuste os horários que aparecem no diário. Você pode mudar depois.",
+      meals
+        .map(
+          (m, i) =>
+            `<div class="row slot">${dish(i)}<label for="h${i}">${m}</label><input required id="h${i}" name="h${i}" type="time" value="${esc(draft.hours[i])}"></div>`,
+        )
+        .join(""),
+    ],
+    [
+      "Tudo certo para começar?",
+      "Confira seu plano e escolha quando quer rever a rotina.",
+      `<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
+    ],
+  ];
+  const [title, copy, fields] = steps[n];
+  $("main").innerHTML =
+    `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE 4</small>${db.quiz ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="4"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === 3 ? "Abrir meu plano" : "Continuar"}</button></div></form>`;
+  const form = $("#setup");
+  function collect() {
+    const data = new FormData(form);
+    if (n === 1)
+      for (const k of ["nome", "preferencias", "restricoes"])
+        draft[k] = data.get(k).trim();
+    if (n === 2) draft.hours = meals.map((_, i) => data.get("h" + i));
+    if (n === 3) draft.review = data.get("review");
   }
-  step(0);
+  form.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.mode !== undefined) {
+      draft.mode = Number(b.dataset.mode);
+      form
+        .querySelectorAll(".choice")
+        .forEach((a, i) => a.setAttribute("aria-pressed", i === draft.mode));
+      form.querySelector(".primary").disabled = false;
+    }
+    if (b.dataset.do === "previous") {
+      collect();
+      quiz(n - 1);
+    }
+    if (b.dataset.do === "cancelQuiz" && db.quiz) {
+      draft = null;
+      setupOpen = false;
+      render();
+    }
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!validSession() || !ready || draft.mode === null) return;
+    collect();
+    if (n < 3) return quiz(n + 1);
+    const { nome, preferencias, restricoes, ...choices } = draft;
+    db.profile = { ...db.profile, nome, preferencias, restricoes };
+    db.quiz = { ...choices, version: 2 };
+    draft = null;
+    setupOpen = false;
+    section = "";
+    offset = 0;
+    tab = db.quiz.mode ? 1 : 0;
+    save("Seu plano foi salvo.");
+  };
+  scrollTo(0, 0);
+}
+function mealCards(d, template = false) {
+  return `<div class="menuGrid">${meals
+    .map((name, i) => {
+      const planned = db.templates?.[i] || { items: [] };
+      const items = template ? planned.items : d.items[i];
+      const line = describe(items, template ? planned.amounts : d.amounts?.[i]);
+      const check = template ? "" : d.checks[i];
+      const fallback = template
+        ? "Definir porções"
+        : planned.items.length
+          ? "Usar meu plano"
+          : "Adicionar alimentos";
+      return btn(
+        (template ? "template:" : "meal:") + i,
+        `${dish(i)}<span class="mealText"><small>${esc(timeOf(i))} ${check ? " · " + esc(check) : ""}</small><b>${name}</b><span class="wrap">${esc(line || fallback)}</span></span><span class="mealAction">${icon(items.length || check ? 10 : 11)}</span>`,
+        "mealTile" + (check ? " logged" : ""),
+      );
+    })
+    .join("")}</div>`;
+}
+function today() {
+  const d = day(offset),
+    total = d.checks.filter(Boolean).length;
+  return `<div class="row dayTitle"><div><small>${date(offset).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${offset ? "Refeições" : "Hoje"}</h1></div>${btn("repeat", "Repetir ontem", "repeat")}</div>
+ <div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
+ ${db.quiz.review && db.quiz.review <= stamp(0) && !offset ? btn("review", "Rever minha rotina", "wide primary") : ""}
+ <div class="row heading"><h2>Minhas refeições</h2><small>${total} de 4 registradas</small></div>
+ ${mealCards(d)}
+ <div class="row water"><b>Água · ${d.water * 250} ml</b><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></div>
+ ${d.notes ? `<section class="card wrap"><b>Minha revisão</b><p>${esc(d.notes)}</p></section>` : ""}`;
+}
+function plan() {
+  return `<h1>Meu plano</h1><section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><small>${review()}</small></section>
+ <h2>Cardápio</h2><p>Abra uma refeição para guardar alimentos, porções e orientações do seu nutricionista.</p>${mealCards(null, true)}`;
 }
 function describe(items, amounts = {}) {
   return items
@@ -166,44 +255,9 @@ function describe(items, amounts = {}) {
     .join(", ");
 }
 
-function waterCard(d) {
-  return `  <section class="card row"><div><b>Água</b><small> · ${d.water * 250} ml</small></div><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></section>
-`;
-}
-function today() {
-  const d = day(offset);
-  const total = d.checks.filter(Boolean).length;
-  return `${db.profile.nome ? `<p class="wrap">Olá, ${esc(db.profile.nome)}!</p>` : ""}<div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
-  <section class="hero"><img src="bowl.svg" alt=""><small>${offset ? weekday(offset).toUpperCase() + " · " + date(offset).toLocaleDateString("pt-BR") : "HOJE"} · ${total} DE 4 REGISTROS</small>
-  <h1>${total === 4 ? "Dia registrado." : "O que vai no prato?"}</h1>
-  ${btn(
-    "meal:" +
-      Math.max(
-        0,
-        meals.findIndex((_, i) => !d.checks[i]),
-      ),
-    total === 4 ? "Revisar dia" : "Escolher alimentos",
-    "primary",
-  )}</section>
-  ${summary()}
-  ${db.quiz?.review && db.quiz.review <= stamp(0) ? btn("review", "Rever rotina e marcar próxima revisão", "wide primary") : ""}
-  ${db.quiz?.goal === 1 ? waterCard(d) : ""}
-  <div class="row"><h2>Refeições</h2>${btn("repeat", "Repetir ontem")}</div>
-  <div class="grid">${meals.map((name, i) => btn("meal:" + i, `<span class="badge">${icon(i + 4)}</span><span class="wrap">${name}<small>${esc([d.checks[i], describe(d.items[i], d.amounts?.[i])].filter(Boolean).join(" · ") || "Adicionar alimentos")}</small></span>${icon(10)}`, "meal")).join("")}</div>
-${db.quiz?.goal === 1 ? "" : waterCard(d)}
-  <section class="card row"><b>Treino</b>${workout(offset) ? '<span class="badge">Concluído nos treinos ✓</span>' : btn("train", d.train ? "Feito ✓" : "Marcar como feito", d.train ? "active" : "")}</section>
-  <a class="wide" href="https://sistema-8-semanas.vercel.app/?treinos=1">Abrir treinos</a>
-  ${d.notes ? `<section class="card wrap"><b>Minha revisão</b><p>${esc(d.notes)}</p></section>` : ""}
-  <p>Registre o dia como foi. Tudo bem mudar de ideia.</p>`;
-}
-function plan() {
-  return `<h1>Meu plano</h1>${summary()}<p>Registre as orientações do seu nutricionista. As anotações ficam disponíveis todos os dias.</p>
-  <form id="plan">${meals.map((m, i) => `<section class="card"><b>${m}</b><p class="wrap">${esc(describe(db.templates?.[i]?.items || [], db.templates?.[i]?.amounts) || "Sem porções cadastradas")}</p>${btn("template:" + i, "Editar alimentos e porções", "wide")}<label>Observações<textarea name="p${i}" rows="3" maxlength="1500" placeholder="Alimentos, porções e opções de troca">${esc(db.plan[i])}</textarea></label></section>`).join("")}
-  <button class="primary wide">Salvar plano</button></form>`;
-}
 function progress() {
   const week = range.map((n) => day(n));
-  return `<h1>Progresso</h1>${summary()}<p>Últimos 7 dias · ${date(-6).toLocaleDateString("pt-BR")} a ${date().toLocaleDateString("pt-BR")}</p>
+  return `<h1>Histórico</h1><p>Últimos 7 dias · ${date(-6).toLocaleDateString("pt-BR")} a ${date().toLocaleDateString("pt-BR")}</p>
   <section class="card"><b>Refeições registradas</b>
   <div class="chart">${week
     .map((d, i) => {
@@ -221,7 +275,6 @@ function progress() {
     .join("")}</div>
   <small>Todos os registros contam, inclusive trocas e refeições puladas.</small></section>
   <div class="card row">Água registrada <b>${(week.reduce((a, d) => a + d.water, 0) / 4).toLocaleString("pt-BR")} L</b></div>
-  <div class="card row">Dias com treino <b>${week.filter((d, j) => d.train || workout(j - 6)).length}</b></div>
   <h2>Histórico completo</h2><label>Consultar outro dia<input type="date" id="historyDay" max="${stamp(0)}" value="${stamp(0)}"></label>
   ${btn("history", "Abrir dia selecionado", "wide")}
   <h2>Diário da semana</h2>${[...range]
@@ -232,9 +285,9 @@ function progress() {
         weekday(n) +
           " · " +
           date(n).getDate() +
-          " — " +
-          day(n).water * 250 +
-          " ml " +
+          " · " +
+          day(n).checks.filter(Boolean).length +
+          " registros " +
           icon(10),
         "wide",
       ),
@@ -242,29 +295,39 @@ function progress() {
     .join("")}`;
 }
 function profile() {
-  return `<h1>Perfil</h1>${accountCard()}${btn("quiz", "Refazer quiz inicial", "wide")}<p>Os campos são opcionais. Use um aparelho privado. Evite inserir detalhes clínicos desnecessários.</p>
-  <form id="profile">${[
-    ["nome", "Como quer ser chamado?"],
-    ["restricoes", "Restrições alimentares"],
-    ["saude", "Observações de saúde"],
-    ["atividade", "Atividade e rotina"],
-    ["preferencias", "Preferências alimentares"],
-  ]
-    .map(
-      ([k, l]) =>
-        `<label>${l}<input maxlength="240" name="${k}" value="${esc(db.profile[k])}"></label>`,
-    )
-    .join("")}
-  <p>As anotações não geram uma dieta. Em caso de gestação, amamentação, histórico de transtorno alimentar ou necessidade de cuidados específicos, converse com um profissional de saúde. Confira os ingredientes de cada alimento. A busca não filtra alergias.</p><button class="wide primary">Salvar perfil</button></form>
-  ${btn("alerts", "Meus lembretes", "wide")}
-  <a href="https://sistema-8-semanas.vercel.app/?treinos=1" class="wide">Abrir treinos</a>
-  <h2>Privacidade</h2><p>${user ? "O diário usa a conta dos treinos. Neste dispositivo, há uma cópia local para uso offline. Sair pelo diário remove a cópia local da conta. Os lembretes são configurados por aparelho." : "O visitante usa apenas o armazenamento local. Quem usa o mesmo perfil do navegador pode ler estes dados."} As cópias exportadas contêm dados pessoais em texto. Guarde-as em local privado.</p>
-  ${btn("erase", "Apagar dados do 15%", "wide danger")}
-  ${user ? accountButton("delete", "Excluir conta completa", "wide danger") : ""}
-  <small>Alimentos com nomes adaptados da <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · 4ª edição</a></small>`;
+  const back = btn("section:", "‹ Perfil", "quiet");
+  if (section === "data")
+    return `${back}<h1>Conta e dados</h1>${accountCard()}<p>Os registros ficam na conta e neste aparelho enquanto você estiver conectado. Guarde as cópias exportadas em local privado.</p>${btn("erase", "Apagar diário", "wide danger")}${accountButton("delete", "Excluir conta completa", "wide danger")}`;
+  if (section === "preferences")
+    return `${back}<h1>Preferências</h1><form id="profile" class="card">${[
+      ["nome", "Nome"],
+      ["preferencias", "Preferências alimentares"],
+      ["restricoes", "Alimentos que evita"],
+    ]
+      .map(
+        ([k, l]) =>
+          `<label>${l}<input maxlength="240" name="${k}" value="${esc(db.profile[k])}"></label>`,
+      )
+      .join(
+        "",
+      )}<p>Confira os ingredientes. A lista não filtra alergias.</p><button class="primary wide">Salvar perfil</button></form>`;
+  return `<h1>Perfil</h1><section class="card wrap"><b>${esc(db.profile.nome || "Minha conta")}</b><p>${esc(user.email)}</p><small id="syncNote">${esc(status15)}</small></section>
+ ${[
+   ["section:preferences", "Preferências alimentares"],
+   ["quiz", "Rever respostas do quiz"],
+   ["alerts", "Lembretes"],
+   ["section:data", "Conta e dados"],
+ ]
+   .map(([op, label]) => btn(op, label + icon(10), "settings"))
+   .join("")}
+ ${accountButton("logout", "Sair da conta")}
+ <p>Catálogo adaptado da <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · 4ª edição</a></p>`;
 }
 function render() {
-  if (!ready) return;
+  if (!ready || !user) return;
+  if (!db.quiz) return quiz();
+  document.body.classList.remove("onboarding");
+  $("header div").hidden = false;
   document.documentElement.classList.toggle("dark", db.dark);
   $('[data-do="alerts"]').innerHTML = icon(8);
   $('[data-do="theme"]').innerHTML = icon(db.dark ? 9 : 7);
@@ -276,6 +339,7 @@ function render() {
 }
 const dialog = $("dialog");
 function modal(title, body) {
+  dialog.className = "";
   dialog.innerHTML =
     '<div class="row"><h2>' +
     title +
@@ -285,6 +349,7 @@ function modal(title, body) {
     body;
   dialog.querySelector("button").ariaLabel = "Fechar";
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 const normalize = (s) =>
   s
@@ -317,19 +382,38 @@ function edit(i, template = false) {
   let status = d.checks[i];
   modal(
     (template ? "Plano · " : "") + meals[i],
-    `${fromPlan ? `<section class="card"><b>Porções do seu plano</b><p class="wrap">${esc(describe(planned.items, planned.amounts))}</p>${btn("apply", "Usar porções do plano")}</section>` : ""}<p class="wrap">${esc(db.plan[i] || "Escolha os alimentos desta refeição.")}</p>
+    `<div class="plateIntro">${dish(i)}<div><small>${esc(timeOf(i))} · ${template ? "MEU PLANO" : date(offset).toLocaleDateString("pt-BR")}</small><b id="totalFoods"></b></div></div>
+    ${fromPlan ? `<section class="card"><b>Porções do seu plano</b><p class="wrap">${esc(describe(planned.items, planned.amounts))}</p>${btn("apply", "Usar porções do plano")}</section>` : ""}${!template && db.plan[i] ? `<p class="wrap">${esc(db.plan[i])}</p>` : ""}
+  ${db.profile.preferencias ? `<p class="wrap">Preferências · ${esc(db.profile.preferencias)}</p>` : ""}
   ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
   <input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
-  <div class="results"></div><div id="chosen"></div>
+  <div id="filters"></div><div class="results"></div><div id="chosen"></div>
+  ${template ? `<label>Orientações e trocas<textarea id="instructions" maxlength="1500" rows="3" placeholder="Anote as orientações recebidas">${esc(db.plan[i])}</textarea></label>` : ""}
   <div ${template ? "hidden" : ""}>
   <small>Como foi a refeição?</small><div id="checks" class="actions"></div></div>
   <button class="wide primary" id="done">${template ? "Salvar porções" : "Salvar refeição"}</button>`,
   );
+  dialog.classList.add("editor");
+  dialog.querySelector("input").blur();
+  dialog.scrollTop = 0;
+  const groups = ["Todos", "Grãos", "Hortaliças", "Frutas", "Outros"];
+  let group = 0;
   const refresh = () => {
+    $("#totalFoods").textContent =
+      chosen.size === 0
+        ? "Escolha seus alimentos"
+        : chosen.size === 1
+          ? "1 alimento selecionado"
+          : chosen.size + " alimentos selecionados";
+    $("#filters").innerHTML = groups
+      .map((t, i) => btn("group:" + i, t, i === group ? "active" : ""))
+      .join("");
+
     const query = normalize($("#search").value.trim());
     $(".results").innerHTML =
       foods
         .map((f, j) =>
+          (!group || group === (j < 15 ? 1 : j < 30 ? 2 : j < 40 ? 3 : 4)) &&
           normalize(f).includes(query)
             ? btn(
                 "food:" + j,
@@ -364,6 +448,12 @@ function edit(i, template = false) {
   $("#search").oninput = refresh;
   dialog.onclick = (e) => {
     const [op, v] = (e.target.closest("button")?.dataset.do || "").split(":");
+    if (op === "group") {
+      group = Number(v);
+      refresh();
+      $(".results").scrollTop = 0;
+      return;
+    }
     if (op === "apply") {
       usePlan();
       refresh();
@@ -396,7 +486,7 @@ function edit(i, template = false) {
     }
     dialog.close();
     if (template) {
-      db.plan = meals.map((_, j) => $("#plan textarea[name=p" + j + "]").value);
+      db.plan[i] = $("#instructions").value;
       db.templates ??= {};
       db.templates[i] = { items: [...chosen], amounts: saved };
       save("Porções salvas no plano.");
@@ -416,7 +506,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   if (e.target.id === "access") return access(e.target, f);
-  if (!ready) return;
+  if (!ready || !validSession() || setupOpen) return;
   if (e.target.id === "deleteAccount") return removeAccount(e.target, f);
   if (e.target.id === "alerts") return enable(f);
   if (e.target.id === "reviewForm") {
@@ -424,15 +514,21 @@ document.addEventListener("submit", (e) => {
     db.quiz.review = stamp(14);
     dialog.close();
   }
-  if (e.target.id === "profile") db.profile = Object.fromEntries(f);
-  if (e.target.id === "plan") db.plan = meals.map((_, i) => f.get("p" + i));
+  if (e.target.id === "profile")
+    db.profile = { ...db.profile, ...Object.fromEntries(f) };
+
   save("Alterações salvas.");
 });
 document.addEventListener("click", async (e) => {
   const [op, value] = (e.target.closest("button")?.dataset.do || "").split(":");
   const i = Number(value);
-  if (op === "acct" && !locked && !authBusy) return accountAction(value);
-  if (!ready || locked) return;
+  if (op === "acct" && !locked && !authBusy) {
+    if (!ready && !["login", "signup", "reset", "logout"].includes(value))
+      return;
+    if (setupOpen && value !== "logout") return;
+    return accountAction(value);
+  }
+  if (!ready || locked || setupOpen || !validSession()) return;
   if (!fresh()) return refreshTab();
   switch (op) {
     case "close":
@@ -444,8 +540,14 @@ document.addEventListener("click", async (e) => {
       $('[data-do="theme"]').innerHTML = icon(db.dark ? 9 : 7);
       persist();
       break;
+    case "section":
+      section = value;
+      render();
+      scrollTo(0, 0);
+      break;
     case "tab":
     case "date":
+      section = "";
       tab = op === "tab" ? i : 0;
       offset = op === "date" ? i : 0;
       render();
@@ -482,9 +584,6 @@ document.addEventListener("click", async (e) => {
       break;
     case "less":
       update((d) => (d.water = Math.max(0, d.water - 1)));
-      break;
-    case "train":
-      update((d) => (d.train = !d.train));
       break;
     case "repeat": {
       const previous = day(offset - 1);
@@ -532,37 +631,13 @@ document.addEventListener("click", async (e) => {
       );
       break;
     case "confirm":
-      if ((db.push || db.expires) && !(await disablePush())) {
-        if (user) return;
-        modal(
-          "Servidor indisponível",
-          "<p>Não foi possível confirmar a remoção no servidor. Você pode apagar o diário local agora. A inscrição remota expira em até 90 dias.</p>" +
-            btn(
-              "localErase",
-              "Apagar apenas neste dispositivo",
-              "danger wide",
-            ) +
-            btn("close", "Cancelar", "wide"),
-        );
+      if (!(await disablePush())) return;
+      if (!(await eraseDiary())) {
+        if (dialog.open) dialog.close();
         return;
       }
-    // Após cancelar o push, faça a mesma limpeza local.
-    case "localErase":
-      if (db.push)
-        worker
-          .then((reg) => reg?.pushManager?.getSubscription())
-          .then((sub) => sub?.unsubscribe())
-          .catch(() => {});
-      if (user) {
-        if (!(await eraseDiary())) {
-          if (dialog.open) dialog.close();
-          return;
-        }
-      } else {
-        localStorage.removeItem(key);
-        snapshot = null;
-        db = empty();
-      }
+      draft = null;
+      section = "";
       tab = offset = 0;
       dialog.close();
       render();
@@ -596,6 +671,7 @@ function alerts() {
   <p id="message" role="status">${db.silent ? "Lembretes pausados." : db.push ? "Push configurado por 90 dias. Salve novamente para renovar." : "Avisos apenas com o app aberto."}</p>
   <button class="primary wide">Salvar lembretes</button></form>`,
   );
+  dialog.classList.add("editor");
 }
 async function disablePush() {
   if (!db.push && !db.expires) return true;
@@ -703,7 +779,7 @@ async function enable(f) {
 let lastMinute = "",
   opened = stamp(0);
 function tick() {
-  if (!ready) return;
+  if (!ready || setupOpen) return;
   const now = new Date();
   const hhmm = now.toTimeString().slice(0, 5);
   if (opened !== stamp(0) && !dialog.open && tab === 0) {

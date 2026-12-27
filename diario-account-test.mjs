@@ -57,17 +57,6 @@ async function pageFor(context) {
       });
     if (u.pathname === "/auth/v1/user") return json(mockUser);
     if (u.pathname === "/auth/v1/logout") return json({});
-    if (u.pathname === "/rest/v1/workouts")
-      return json([
-        {
-          plan: {
-            start: Math.floor(
-              Date.parse(new Date().toLocaleDateString("sv-SE")) / 86400000,
-            ),
-            logs: { 0: { done: true } },
-          },
-        },
-      ]);
     if (u.pathname === "/rest/v1/diario_contas")
       return json(cloud ? [cloud] : []);
     if (u.pathname === "/rest/v1/rpc/diario_save") {
@@ -79,6 +68,7 @@ async function pageFor(context) {
     }
     return route.abort();
   });
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(url);
   return p;
 }
@@ -95,9 +85,35 @@ async function sign(p) {
     await p.fill("[name=repeat]", "example-only");
   await p.click("#access .primary");
 }
+const screen = async (p, name) => {
+  if (process.env.SCREEN) await p.screenshot({ path: "/tmp/" + name + ".png" });
+};
+async function quizFlow(p, mode = 0) {
+  await p.locator("#setup").waitFor();
+  assert.equal(await p.locator("nav button").count(), 0);
+  await p.keyboard.press("Escape");
+  await screen(p, "q15");
+  await p.click('[data-mode="' + mode + '"].choice');
+  await p.click("#setup .primary");
+  await p.fill("[name=nome]", "Ana");
+  await p.fill("[name=preferencias]", "Comida caseira");
+  await p.click("#setup .primary");
+  await p.fill("#h0", "08:15");
+  await p.click("#setup .primary");
+  await p.click("#setup .primary");
+  await p.locator(".mealTile").first().waitFor();
+}
 try {
-  const one = await browser.newContext();
-  const p = await pageFor(one);
+  const context = await browser.newContext();
+  const p = await pageFor(context);
+  await p.locator("#access").waitFor();
+  await screen(p, "gate15");
+  assert.equal(
+    await p.locator('[data-do="acct:guest"],nav button,.mealTile').count(),
+    0,
+  );
+  await p.evaluate(() => localStorage.setItem("diario15-guest-mode", "yes"));
+  await p.reload();
   await click(p, "acct:signup");
   await sign(p);
   await p.getByText(/Confira o e-mail para confirmar/).waitFor();
@@ -106,63 +122,87 @@ try {
   await p.getByText(/Se o e-mail estiver cadastrado/).waitFor();
   assert(created && recovered);
   await sign(p);
-  await click(p, "close");
-  await p.getByText("Concluído nos treinos ✓").waitFor();
+  await quizFlow(p);
+  await p.getByText("08:15", { exact: false }).first().waitFor();
+  await p.reload();
+  await p.locator(".mealTile").first().waitFor();
+  await screen(p, "day15");
+  await context.setOffline(true);
+  await p.reload();
+  await p.locator(".mealTile").first().waitFor({ timeout: 4500 });
+  await context.setOffline(false);
+  await click(p, "meal:0");
+  await screen(p, "editor15");
+  await click(p, "group:3");
+  assert.equal(await p.locator(".results button").count(), 10);
+  await click(p, "food:30");
+  await p.fill('[data-amt="30"]', "1,5");
+  await p.selectOption('[data-unit="30"]', "unidade(s)");
+  await click(p, "check:Feita");
+  await p.click("#done");
   await click(p, "tab:3");
+  await click(p, "section:preferences");
   await p.fill("[name=nome]", "Amostra");
   await p.click("#profile button");
+  await click(p, "tab:3");
   await p.getByText("Sincronizado", { exact: true }).waitFor();
   assert.equal(cloud.payload.profile.nome, "Amostra");
   const q = await pageFor(await browser.newContext());
   await sign(q);
-  await click(q, "close");
-  await q.getByText("Olá, Amostra!").waitFor();
+  await q.getByText(/Banana prata · 1,5/).waitFor();
   await click(q, "tab:3");
+  await click(q, "section:data");
   await click(q, "erase");
   await click(q, "confirm");
-  await q.getByText("Diário apagado.").waitFor();
+  await q.locator("#setup").waitFor();
   assert.equal(cloud.payload, null);
   await click(p, "theme");
   await p.getByText(/Há outra versão/).waitFor();
   assert.equal(cloud.payload, null);
+  await click(p, "section:data");
   p.on("dialog", (d) => d.accept());
   await click(p, "acct:reload");
-  await click(p, "close");
-  await click(p, "tab:3");
+  await p.locator("#setup").waitFor();
   await click(p, "acct:logout");
   await p.locator("#access").waitFor();
-  const g = await pageFor(await browser.newContext());
-  await click(g, "acct:guest");
-  await click(g, "close");
-  await click(g, "tab:3");
-  await g.fill("[name=nome]", "Perfil descartável");
-  await g.click("#profile button");
-  const download = g.waitForEvent("download");
-  await click(g, "acct:export");
+  assert.equal(await p.locator(".mealTile").count(), 0);
+  await quizFlow(q, 1);
+  await click(q, "template:1");
+  await q.fill("#search", "feijao");
+  await click(q, "food:10");
+  await q.fill("#instructions", "Anotação de teste");
+  await q.click("#done");
+  await click(q, "tab:0");
+  await click(q, "meal:1");
+  await q.getByText("Anotação de teste").waitFor();
+  await click(q, "check:Troquei");
+  await q.click("#done");
+  await click(q, "more");
+  await click(q, "tab:3");
+  await q.getByText("Sincronizado", { exact: true }).waitFor();
+  await click(q, "section:data");
+  const download = q.waitForEvent("download");
+  await click(q, "acct:export");
   const backup = await (await download).path();
-  await g.fill("[name=nome]", "Outro nome");
-  await g.click("#profile button");
-  g.on("dialog", (d) => d.accept());
-  const chooser = g.waitForEvent("filechooser");
-  await click(g, "acct:restore");
+  q.on("dialog", (d) => d.accept());
+  const chooser = q.waitForEvent("filechooser");
+  await click(q, "acct:restore");
   await (await chooser).setFiles(backup);
-  await g.getByText("Cópia restaurada.").waitFor();
-  assert.equal(await g.inputValue("[name=nome]"), "Perfil descartável");
-  const other = await pageFor(g.context());
-  await click(other, "close");
-  await click(g, "erase");
-  await click(g, "confirm");
-  await other.locator(".quiz").waitFor();
-  await click(other, "close");
-  await click(other, "theme");
-  assert(
-    !(await other.evaluate(() =>
-      localStorage.getItem("diario15-guest")?.includes("descartável"),
-    )),
-  );
+  await q.getByText("Cópia restaurada.").waitFor();
+  for (const width of [320, 390, 1024]) {
+    await q.setViewportSize({ width, height: 844 });
+    for (const i of [0, 1, 2, 3]) {
+      await click(q, "tab:" + i);
+      assert(
+        await q.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+  }
   assert.deepEqual(errors, []);
   console.log(
-    "Fluxo de conta simulado, restauração em outro navegador, treinos, exclusão, conflito e segunda aba OK",
+    "Login obrigatório, quiz, cardápio, quantidades, restauração, conflito e telas responsivas OK",
   );
 } finally {
   await browser.close();

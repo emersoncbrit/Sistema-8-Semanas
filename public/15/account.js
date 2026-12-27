@@ -12,11 +12,10 @@ let user = null,
   queued = false,
   remoteConflict = false;
 let status15 = "",
-  training = null,
   authBusy = false,
   locked = false;
-const guest = () => localStorage.getItem(guestMode) === "yes";
-const label15 = () => (user ? user.email : "Visitante");
+
+const label15 = () => user.email;
 const accountButton = (op, label, cls = "wide") =>
   btn("acct:" + op, label, cls);
 function state15(message) {
@@ -26,6 +25,7 @@ function state15(message) {
 }
 function gate(mode = "login", msg = "") {
   ready = false;
+  document.body.classList.remove("onboarding");
   dialog.close();
   document.body.classList.add("signin");
   document.documentElement.classList.toggle("dark", db.dark);
@@ -43,9 +43,9 @@ function gate(mode = "login", msg = "") {
         ? "Recuperar senha"
         : "Nova senha";
   $("main").innerHTML =
-    `<section class="hero"><img src="bowl.svg" alt=""><small>SEU DIÁRIO</small><h1>Refeições e treinos juntos.</h1></section>
+    `<section class="cover"><div><small>DIÁRIO ALIMENTAR</small><h1>Seu dia<br>à mesa.</h1></div><span class="dish food1"></span></section>
  <form id="access" data-mode="${mode}" class="card"><h2>${title}</h2>
- <p>${reset ? "Enviaremos um link para definir uma nova senha." : renew ? "Escolha uma senha para a conta do diário e dos treinos." : "Use a mesma conta dos treinos. Seu diário será salvo neste navegador e sincronizado com o Supabase."}</p>
+ <p>${reset ? "Enviaremos um link para definir uma nova senha." : renew ? "Escolha uma nova senha para sua conta." : "Seu plano e suas refeições ficam sincronizados na sua conta."}</p>
  ${renew ? "" : '<label>E-mail<input type="email" name="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>'}
  ${reset ? "" : `<label>Senha<input type="password" required name="password" minlength="${login ? 1 : 8}" autocomplete="${login ? "current-password" : "new-password"}" placeholder="${login ? "Sua senha" : "Mínimo de 8 caracteres"}"></label>`}
  ${signup || renew ? '<label>Confirme a senha<input type="password" name="repeat" autocomplete="new-password" required></label>' : ""}
@@ -53,7 +53,7 @@ function gate(mode = "login", msg = "") {
  <button class="wide primary">${login ? "Entrar" : signup ? "Criar conta" : reset ? "Enviar link" : "Salvar senha"}</button>
  ${login ? accountButton("reset", "Esqueci minha senha", "quiet") : ""}</form>
  ${renew ? accountButton("logout", "Cancelar e sair") : login ? accountButton("signup", "Criar conta") : accountButton("login", "Voltar para entrar")}
- ${login ? accountButton("guest", "Continuar sem conta") + "<p>O modo visitante usa somente este navegador. Quem usa o mesmo perfil pode abrir esses dados.</p>" : ""}`;
+`;
 }
 async function access(form, f) {
   if (authBusy) return;
@@ -127,7 +127,7 @@ function refreshTab() {
   location.reload();
 }
 function persist(changed = true) {
-  if (!ready || locked) return false;
+  if (!ready || !user || locked || !validSession()) return false;
   if (!fresh()) {
     refreshTab();
     return false;
@@ -178,7 +178,7 @@ function safeData(x) {
 function conflict() {
   remoteConflict = true;
   state15("Há outra versão. Abra Perfil para revisar.");
-  if (tab === 3 && !dialog.open) render();
+  if (tab === 3 && !dialog.open && !setupOpen) render();
 }
 async function sync15() {
   if (!ready || !user || locked || remoteConflict) return;
@@ -235,7 +235,8 @@ async function sync15() {
           };
           persist(false);
           if (!data.payload) dialog.close();
-          if (!document.body.classList.contains("signin")) render();
+          if (!document.body.classList.contains("signin") && !setupOpen)
+            render();
         }
       }
       state15(db.dirty ? "Alterações pendentes" : "Sincronizado");
@@ -255,16 +256,10 @@ async function sync15() {
 }
 function accountCard() {
   return `<section class="card"><b class="wrap">${esc(label15())}</b><p id="syncNote">${esc(status15)}</p>
- ${
-   user
-     ? `${remoteConflict ? "<p>Uma edição ou exclusão foi feita em outro aparelho. Exporte os dados locais se quiser guardá-los antes de carregar a nuvem.</p>" + accountButton("reload", "Usar versão da nuvem") : accountButton("sync", "Sincronizar agora")}
- ${localStorage.getItem(guestKey) ? accountButton("importGuest", "Importar diário de visitante") : ""}
- ${accountButton("logout", "Sair da conta")}`
-     : accountButton("login", "Entrar ou criar conta", "wide primary")
- }
- ${accountButton("export", "Exportar diário em JSON")}${accountButton("restore", "Restaurar cópia do diário")}
- <input type="file" accept=".json,application/json" hidden id="restoreFile">
- </section>`;
+ ${remoteConflict ? "<p>O diário mudou em outro aparelho. Exporte uma cópia antes de carregar a versão da nuvem.</p>" + accountButton("reload", "Usar versão da nuvem") : accountButton("sync", "Sincronizar agora")}
+ ${localStorage.getItem(guestKey) ? accountButton("importGuest", "Importar diário antigo deste aparelho") : ""}
+ ${accountButton("export", "Exportar cópia em JSON")}${accountButton("restore", "Restaurar uma cópia")}
+ <input type="file" accept=".json,application/json" hidden id="restoreFile"></section>`;
 }
 function exportFile() {
   const blob = new Blob(
@@ -306,6 +301,7 @@ async function signOut15(deleted = false) {
     return;
   if (!deleted && !(await disablePush())) return;
   const id = user?.id;
+  localStorage.removeItem("diario15-verified");
   locked = true;
   if (inFlight) await inFlight;
   authBusy = true;
@@ -374,19 +370,13 @@ async function removeAccount(form, f) {
 }
 function accountAction(op) {
   switch (op) {
-    case "guest":
-      localStorage.setItem(guestMode, "yes");
-      return enter15(null);
     case "signup":
     case "login":
     case "reset":
-      if (ready && op === "login") {
-        localStorage.removeItem(guestMode);
-        return location.reload();
-      }
-      return gate(op);
+      if (!ready) return gate(op);
+      break;
     case "sync":
-      return sync15().then(loadTraining);
+      return sync15();
     case "logout":
       return signOut15();
     case "delete":
@@ -427,46 +417,48 @@ function accountAction(op) {
       break;
   }
 }
-async function loadTraining() {
-  const id = user?.id;
-  const local = JSON.parse(
-    localStorage.getItem("sistema8-casa-v3" + (id ? ":" + id : "")) || "null",
-  );
-  training = local;
-  if (id && navigator.onLine && !local?.pending) {
-    const { data, error } = await client
-      .from("workouts")
-      .select("plan")
-      .eq("owner", id)
-      .maybeSingle();
-    if (!error && user?.id === id) training = data?.plan || local;
+let expiresAt = 0;
+function validSession() {
+  if (user && expiresAt > Date.now()) return true;
+  if (ready) refreshTab();
+  return false;
+}
+async function enter15(session) {
+  if (
+    !session?.user?.id ||
+    !session.expires_at ||
+    session.expires_at * 1000 <= Date.now()
+  )
+    return gate("login", "Entre novamente para abrir seu diário.");
+  const id = session.user.id;
+  if (navigator.onLine) {
+    const { data, error } = await client.auth.getUser();
+    if (error || data.user?.id !== id)
+      return gate(
+        "login",
+        "Não foi possível confirmar sua sessão. Entre novamente.",
+      );
+    user = data.user;
+    localStorage.setItem("diario15-verified", id);
+  } else {
+    if (localStorage.getItem("diario15-verified") !== id)
+      return gate("login", "Conecte-se para confirmar seu primeiro acesso.");
+    user = session.user;
   }
-  if (ready && tab === 0) render();
-}
-function workout(n) {
-  const t = training?.active12 ? training.twelve : training;
-  if (!t?.start) return false;
-  const k = Date.parse(stamp(n)) / 86400000 - t.start;
-  return Boolean(t.logs?.[k]?.done && !t.logs[k].rest);
-}
-async function enter15(sessionUser) {
-  user = sessionUser;
-  key = user ? "diario15-user:" + user.id : guestKey;
+  expiresAt = session.expires_at * 1000;
+  key = "diario15-user:" + id;
   snapshot = localStorage.getItem(key);
   db = snapshot ? JSON.parse(snapshot) : empty();
   ready = true;
-  if (user) {
-    state15("Sincronizando…");
-    await sync15();
-  } else state15("Dados apenas neste navegador");
+  state15("Sincronizando…");
+  await sync15();
   if (!ready) return;
   document.body.classList.remove("signin");
   $("header div").hidden = false;
   render();
-  void loadTraining();
-  if (!db.quiz) quiz();
 }
 async function start15() {
+  localStorage.removeItem(guestMode);
   if (!localStorage.getItem("diario15-migrated")) {
     const legacy = localStorage.getItem("diario15-v1");
     if (legacy && !localStorage.getItem(guestKey))
@@ -481,7 +473,7 @@ async function start15() {
   } = await client.auth.getSession();
   user = session?.user || null;
   if (returning && user) gate("renew");
-  else if (user || guest()) await enter15(user);
+  else if (user) await enter15(session);
   else
     gate(
       "login",
@@ -489,6 +481,8 @@ async function start15() {
     );
   client.auth.onAuthStateChange((event, session) => {
     if (authBusy || locked || event === "INITIAL_SESSION") return;
+    if (session?.user?.id === user?.id && session?.expires_at)
+      expiresAt = session.expires_at * 1000;
     if ((session?.user?.id || null) !== (user?.id || null)) {
       if (user && !db.dirty)
         localStorage.removeItem("diario15-user:" + user.id);
@@ -516,15 +510,19 @@ window.addEventListener("storage", (e) => {
   }
 });
 window.addEventListener("pageshow", () => {
-  if (ready && !fresh()) refreshTab();
+  if (ready && (!validSession() || !fresh())) refreshTab();
 });
 window.addEventListener("online", () => {
-  if (ready && user) sync15().then(loadTraining);
+  if (ready && user) sync15();
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && ready) {
+    if (!validSession()) return;
     if (!fresh()) return refreshTab();
     if (user) void sync15();
-    void loadTraining();
   }
 });
+
+setInterval(() => {
+  if (ready && !locked) validSession();
+}, 10000);

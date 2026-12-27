@@ -1,21 +1,25 @@
 const root = self.registration.scope;
 const prefix = "diario15-" + root;
-const cache = prefix + "-v5";
+const cache = prefix + "-v6";
 const files = [
   "./",
   "index.html",
   "app.js",
-  "account.js","supabase.js","config.js",
+  "account.js",
+  "supabase.js",
+  "config.js",
   "style.css",
   "manifest.webmanifest",
   "icon.svg",
-  "bowl.svg",
+  "refeicoes.webp",
 ].map((p) => new URL(p, root).href);
 self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(cache)
-      .then((c) => c.addAll(files.map(url => new Request(url, {cache: "reload"}))))
+      .then((c) =>
+        c.addAll(files.map((url) => new Request(url, { cache: "reload" }))),
+      )
       .then(() => self.skipWaiting()),
   );
 self.onactivate = (e) =>
