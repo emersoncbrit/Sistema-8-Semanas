@@ -10,7 +10,7 @@ O diário sincroniza os registros da conta ao salvar, reconectar e voltar ao app
 
 O armazenamento local, incluindo dados de saúde opcionais e arquivos JSON, não tem criptografia adicional. Use um aparelho privado. Na prévia privada, o login compartilha a conta, mas é preciso entrar separadamente em cada domínio. Para recuperação, use a Vercel e configure no Supabase Auth a URL de retorno https://sistema-8-semanas.vercel.app/15/ e o envio de e-mails.
 
-Os nomes dos alimentos foram adaptados da [TACO, 4ª edição](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf). Não há indicação de porções, diagnóstico, cálculo corporal ou filtro automático de alergias.
+Os nomes dos alimentos foram adaptados da [TACO, 4ª edição](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf). Os valores por 100 g vêm da TACO (traços arredondados a zero). Para leite integral, usamos a [referência Italac por 100 ml](https://ean.blendo.com.br/eite-longa-vida/7898080640017-1). Medidas caseiras só entram na soma quando o usuário informa o equivalente total. O resumo exclui refeições puladas. Não há indicação de porções, diagnóstico, cálculo corporal ou filtro automático de alergias.
 
 ## Teste
 
@@ -26,6 +26,6 @@ O endpoint da inscrição, a prova de controle da inscrição, o fuso, os horár
 
 ## Quiz e porções
 
-Após autenticação, contas sem quiz concluído passam pela escolha do modo, preferências, horários e revisão antes de acessar o diário. Quem já respondeu pode editar em Perfil → Rever respostas do quiz. A data de revisão do plano não estima resultados médicos.
+Após autenticação, contas sem quiz concluído passam pela escolha do modo, preferências, horários, rotina, medidas opcionais, cuidados e revisão antes de acessar o diário. Quem já respondeu pode editar em Perfil → Rever respostas do quiz. A data de revisão do plano não estima resultados médicos.
 
 Em Plano, edite os alimentos e porções por refeição. O modo Plano do nutricionista preenche o editor de uma refeição vazia de hoje. Confirme para registrar. Em Diário livre, use o botão Usar porções do plano quando quiser. Alterações no registro do dia preservam o modelo do plano. Repetir ontem copia as porções e preserva quantidades já registradas hoje.

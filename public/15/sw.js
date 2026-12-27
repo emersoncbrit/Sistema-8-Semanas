@@ -1,6 +1,6 @@
 const root = self.registration.scope;
 const prefix = "diario15-" + root;
-const cache = prefix + "-v6";
+const cache = prefix + "-v7";
 const files = [
   "./",
   "index.html",

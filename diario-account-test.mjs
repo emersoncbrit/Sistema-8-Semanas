@@ -100,6 +100,13 @@ async function quizFlow(p, mode = 0) {
   await p.click("#setup .primary");
   await p.fill("#h0", "08:15");
   await p.click("#setup .primary");
+  await p.fill("[name=idade]", "31");
+  await p.selectOption("[name=rotina]", "Turnos alternados");
+  await p.click("#setup .primary");
+  await p.fill("[name=altura]", "170");
+  await p.click("#setup .primary");
+  await p.fill("[name=alergias]", "Castanhas");
+  await p.click("#setup .primary");
   await p.click("#setup .primary");
   await p.locator(".mealTile").first().waitFor();
 }
@@ -138,10 +145,37 @@ try {
   await click(p, "food:30");
   await p.fill('[data-amt="30"]', "1,5");
   await p.selectOption('[data-unit="30"]', "unidade(s)");
-  await click(p, "check:Feita");
+  await p
+    .getByText(/Falta informar/)
+    .first()
+    .waitFor();
+  await p.fill('[data-equiv="30"]', "100");
+  await p
+    .locator("#estimate")
+    .getByText(/98 kcal/)
+    .waitFor();
+  await screen(p, "newedit");
   await p.click("#done");
+  await p.getByText("1 de 4 registradas").waitFor();
+  await screen(p, "newday");
+  await click(p, "meal:1");
+  await click(p, "food:0");
+  await p.fill('[data-amt="0"]', "100");
+  await click(p, "food:10");
+  await p.fill('[data-amt="10"]', "50");
+  await p
+    .locator("#estimate")
+    .getByText(/162 kcal/)
+    .waitFor();
+  await p.click("#done");
+  await p.getByText(/260 kcal/).waitFor();
+  await click(p, "meal:1");
+  await click(p, "check:Pulei");
+  await p.click("#done");
+  assert.equal(await p.getByText(/260 kcal/).count(), 0);
   await click(p, "tab:3");
   await click(p, "section:preferences");
+  assert.equal(await p.inputValue("[name=altura]"), "170");
   await p.fill("[name=nome]", "Amostra");
   await p.click("#profile button");
   await click(p, "tab:3");
