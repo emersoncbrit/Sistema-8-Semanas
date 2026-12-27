@@ -918,3 +918,58 @@ dialog.editor .results {
     width: 102px;
   }
 }
+.measures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.measures label,
+.measures input {
+  min-width: 0;
+}
+.nutrition {
+  display: block;
+  margin: 9px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.nutrition small,
+.macro b {
+  display: block;
+}
+.macro {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.macro b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.mealTile .macro {
+  display: none;
+}
+.mealTile .nutrition {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.mealTile .nutrition small {
+  white-space: normal;
+  font-size: 12px;
+}
+details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.portion [hidden] {
+  display: none;
+}
+dialog.editor.withItems .results {
+  height: 132px;
+}
+dialog.editor {
+  scroll-padding-bottom: 84px;
+}

@@ -114,9 +114,229 @@ const dish = (i) => `<span class="dish food${i}" aria-hidden="true"></span>`;
 let setupOpen = false,
   section = "",
   draft = null;
+const bioFields = [
+  ["idade", "Idade (anos)", 1],
+  ["sexo", "Sexo", ["Feminino", "Masculino", "Outro", "Prefiro não informar"]],
+  [
+    "atividade",
+    "Nível de atividade",
+    ["Pouco ativo", "Leve", "Moderado", "Intenso", "Variável"],
+  ],
+  [
+    "rotina",
+    "Rotina",
+    ["Diurna", "Noturna", "Turnos alternados", "Horários flexíveis"],
+  ],
+];
+const measures = [
+  ["altura", "Altura (cm)", 0.1],
+  ["peso", "Peso (kg)", 0.1],
+  ["cintura", "Cintura (cm)", 0.1],
+  ["pescoco", "Pescoço (cm)", 0.1],
+  ["quadril", "Quadril (cm)", 0.1],
+];
+const health = [
+  ["alergias", "Alergias e intolerâncias"],
+  ["saude", "Condições de saúde e cuidados"],
+  ["objetivo", "O que deseja acompanhar no diário?"],
+];
+const extraFields = [...bioFields, ...measures, ...health];
+function profileInputs(fields, p) {
+  return fields
+    .map(([k, label, t]) => {
+      const v = esc(p[k]);
+      return (
+        "<label>" +
+        label +
+        (Array.isArray(t)
+          ? '<select name="' +
+            k +
+            '"><option value="">Não informado</option>' +
+            t
+              .map(
+                (x) =>
+                  "<option " +
+                  (x === p[k] ? "selected" : "") +
+                  ">" +
+                  x +
+                  "</option>",
+              )
+              .join("") +
+            "</select>"
+          : '<input name="' +
+            k +
+            '" value="' +
+            v +
+            '" ' +
+            (t
+              ? 'type="number" min="' +
+                t +
+                '" max="' +
+                (k === "idade" ? 125 : 999) +
+                '" step="' +
+                t +
+                '" inputmode="' +
+                (t === 1 ? "numeric" : "decimal") +
+                '"'
+              : 'maxlength="240"') +
+            ' placeholder="Opcional">') +
+        "</label>"
+      );
+    })
+    .join("");
+}
+function personalSummary(p) {
+  const rows = [
+    ["nome", "Nome"],
+    ...extraFields,
+    ["preferencias", "Preferências"],
+    ["restricoes", "Restrições"],
+  ].filter(([k]) => p[k]);
+  return rows.length
+    ? '<details class="card wrap"><summary>Meus dados · ' +
+        rows.length +
+        " respostas</summary>" +
+        rows
+          .map(
+            ([k, label]) => "<p>" + label + " · <b>" + esc(p[k]) + "</b></p>",
+          )
+          .join("") +
+        "</details>"
+    : "";
+}
+// TACO 4ª ed., por 100 g (traços arredondados a zero) ou leite UHT Italac por 100 ml.
+// Energia, proteína, carboidrato, lipídios.
+const composition = {
+  "Arroz integral cozido": [124.0, 2.6, 25.8, 1.0],
+  "Arroz tipo 1 cozido": [128.0, 2.5, 28.1, 0.2],
+  "Aveia em flocos": [394.0, 13.9, 66.6, 8.5],
+  "Pão francês": [300.0, 8.0, 58.6, 3.1],
+  "Pão de forma integral": [253.0, 9.4, 49.9, 3.7],
+  "Macarrão de trigo": [371.0, 10.0, 77.9, 1.3],
+  "Farinha de mandioca": [361.0, 1.6, 87.9, 0.3],
+  "Cuscuz de milho cozido": [113.0, 2.2, 25.3, 0.7],
+  "Milho verde em conserva": [98.0, 3.2, 17.1, 2.4],
+  "Biscoito de polvilho doce": [438.0, 1.3, 80.5, 12.2],
+  "Feijão carioca cozido": [76.0, 4.8, 13.6, 0.5],
+  "Feijão preto cozido": [77.0, 4.5, 14.0, 0.5],
+  "Lentilha cozida": [93.0, 6.3, 16.3, 0.5],
+  "Grão-de-bico": [355.0, 21.2, 57.9, 5.4],
+  "Ervilha em conserva": [74.0, 4.6, 13.4, 0.4],
+  "Alface crespa": [11.0, 1.3, 1.7, 0.2],
+  "Tomate com semente": [15.0, 1.1, 3.1, 0.2],
+  "Cenoura crua": [34.0, 1.3, 7.7, 0.2],
+  "Batata inglesa cozida": [52.0, 1.2, 11.9, 0.0],
+  "Batata doce cozida": [77.0, 0.6, 18.4, 0.1],
+  "Mandioca cozida": [125.0, 0.6, 30.1, 0.3],
+  "Abóbora cabotiá cozida": [48.0, 1.4, 10.8, 0.7],
+  "Brócolis cozido": [25.0, 2.1, 4.4, 0.5],
+  "Couve refogada": [90.0, 1.7, 8.7, 6.6],
+  "Abobrinha italiana cozida": [15.0, 1.1, 3.0, 0.2],
+  Pepino: [10.0, 0.9, 2.0, 0.0],
+  "Beterraba cozida": [32.0, 1.3, 7.2, 0.1],
+  Cebola: [39.0, 1.7, 8.9, 0.1],
+  "Couve-flor cozida": [19.0, 1.2, 3.9, 0.3],
+  "Berinjela cozida": [19.0, 0.7, 4.5, 0.1],
+  "Banana prata": [98.0, 1.3, 26.0, 0.1],
+  "Maçã Fuji": [56.0, 0.3, 15.2, 0.0],
+  "Laranja pera": [37.0, 1.0, 8.9, 0.1],
+  "Mamão formosa": [45.0, 0.8, 11.6, 0.1],
+  "Manga Tommy Atkins": [51.0, 0.9, 12.8, 0.2],
+  Abacaxi: [48.0, 0.9, 12.3, 0.1],
+  Melancia: [33.0, 0.9, 8.1, 0.0],
+  Abacate: [96.0, 1.2, 6.0, 8.4],
+  Morango: [30.0, 0.9, 6.8, 0.3],
+  "Uva Itália": [53.0, 0.7, 13.6, 0.2],
+  "Leite integral": [60, 2.9, 5, 3],
+  "Iogurte natural": [51.0, 4.1, 1.9, 3.0],
+  "Queijo minas frescal": [264.0, 17.4, 3.2, 20.2],
+  "Ovo de galinha cozido": [146.0, 13.3, 0.6, 9.5],
+  "Peito de frango grelhado": [159.0, 32.0, 0.0, 2.5],
+  "Patinho grelhado": [219.0, 35.9, 0.0, 7.3],
+  "Sardinha assada": [164.0, 32.2, 0.0, 3.0],
+  "Atum em óleo": [166.0, 26.2, 0.0, 6.0],
+  "Castanha-do-Brasil": [643.0, 14.5, 15.1, 63.5],
+  "Amendoim torrado": [606.0, 22.5, 18.7, 54.0],
+};
+const refUnit = (f) => (f === "Leite integral" ? "ml" : "g");
+const qty = (x) => Number(String(x ?? "").replace(",", "."));
+const preparation = {
+  "Macarrão de trigo": "peso seco, antes de cozinhar",
+  "Grão-de-bico": "peso seco, antes de cozinhar",
+  "Farinha de mandioca": "crua",
+  "Milho verde em conserva": "drenado",
+  "Ervilha em conserva": "drenada",
+  "Peito de frango grelhado": "sem pele",
+  "Patinho grelhado": "sem gordura aparente",
+  "Amendoim torrado": "salgado",
+};
+function breakdown(entries, compact = false) {
+  if (!entries.length) return "";
+  const sum = [0, 0, 0, 0],
+    missing = [],
+    notes = new Set();
+  for (const [f, a] of entries) {
+    const mass = qty(a?.unit === refUnit(f) ? a?.value : a?.equiv);
+    if (!(
+      mass > 0 &&
+      Number.isFinite(mass) &&
+      qty(a?.value) > 0 &&
+      Object.hasOwn(composition, f)
+    )) {
+      missing.push(f);
+      continue;
+    }
+    composition[f].forEach((n, i) => (sum[i] += (n * mass) / 100));
+    if (preparation[f]) notes.add(f + " · " + preparation[f]);
+  }
+  const fmt = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  if (compact)
+    return (
+      '<span class="nutrition">' +
+      (missing.length === entries.length
+        ? "Completar quantidades"
+        : (missing.length ? "Parcial · " : "≈ ") + fmt(sum[0]) + " kcal") +
+      "</span>"
+    );
+  return (
+    '<div class="nutrition">' +
+    (missing.length < entries.length
+      ? "<strong>" +
+        (missing.length ? "Parcial · " : "≈ ") +
+        fmt(sum[0]) +
+        ' kcal</strong><div class="macro">' +
+        ["Proteína", "Carboidratos", "Gordura"]
+          .map(
+            (l, i) => "<span>" + l + "<b>" + fmt(sum[i + 1]) + " g</b></span>",
+          )
+          .join("") +
+        "</div>"
+      : "") +
+    (missing.length
+      ? "<p>Falta informar a quantidade em g ou o volume do leite em ml para estimar " +
+        esc(missing.join(", ")) +
+        ".</p>"
+      : "") +
+    [...notes].map((s) => "<small>" + esc(s) + "</small>").join("") +
+    "</div>"
+  );
+}
+const pairs = (items, amounts) => items.map((f) => [f, amounts?.[f]]);
+function daySummary(d) {
+  const list = d.items.flatMap((items, i) =>
+    d.checks[i] === "Pulei" ? [] : pairs(items, d.amounts?.[i]),
+  );
+  if (!list.length) return "";
+  return (
+    '<section class="card"><b>Estimativa do dia</b>' +
+    breakdown(list) +
+    "<small>Porções registradas, exceto refeições puladas. TACO 4ª ed. e leite integral UHT Italac. Valores variam conforme o preparo e a marca.</small></section>"
+  );
+}
 function quiz(n = 0) {
   if (!draft)
     draft = {
+      extra: { ...db.profile },
       mode: db.quiz?.mode ?? null,
       goal: 0,
       nome: db.profile.nome || "",
@@ -156,14 +376,31 @@ function quiz(n = 0) {
         .join(""),
     ],
     [
+      "Qual é a sua rotina?",
+      "Dados opcionais. As respostas ficam no aparelho e sincronizam com sua conta. Você pode apagá-las no Perfil.",
+      profileInputs(bioFields, draft.extra),
+    ],
+    [
+      "Quer guardar suas medidas?",
+      "Etapa opcional para consulta pessoal. Não usamos as medidas para prescrever porções ou prever mudanças corporais.",
+      '<div class="measures">' +
+        profileInputs(measures, draft.extra) +
+        "</div>",
+    ],
+    [
+      "Quais cuidados quer lembrar?",
+      "Compartilhe apenas o que desejar. As alergias aparecem ao registrar refeições. O app não verifica ingredientes.",
+      profileInputs(health, draft.extra),
+    ],
+    [
       "Tudo certo para começar?",
       "Confira seu plano e escolha quando quer rever a rotina.",
-      `<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
+      `${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
     ],
   ];
   const [title, copy, fields] = steps[n];
   $("main").innerHTML =
-    `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE 4</small>${db.quiz ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="4"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === 3 ? "Abrir meu plano" : "Continuar"}</button></div></form>`;
+    `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE ${steps.length}</small>${db.quiz ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="${steps.length}"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === steps.length - 1 ? "Concluir" : "Continuar"}</button></div></form>`;
   const form = $("#setup");
   function collect() {
     const data = new FormData(form);
@@ -171,7 +408,8 @@ function quiz(n = 0) {
       for (const k of ["nome", "preferencias", "restricoes"])
         draft[k] = data.get(k).trim();
     if (n === 2) draft.hours = meals.map((_, i) => data.get("h" + i));
-    if (n === 3) draft.review = data.get("review");
+    if (n >= 3 && n <= 5) for (const [k, v] of data) draft.extra[k] = v.trim();
+    if (n === steps.length - 1) draft.review = data.get("review");
   }
   form.onclick = (e) => {
     const b = e.target.closest("button");
@@ -198,10 +436,10 @@ function quiz(n = 0) {
     e.stopPropagation();
     if (!validSession() || !ready || draft.mode === null) return;
     collect();
-    if (n < 3) return quiz(n + 1);
-    const { nome, preferencias, restricoes, ...choices } = draft;
-    db.profile = { ...db.profile, nome, preferencias, restricoes };
-    db.quiz = { ...choices, version: 2 };
+    if (n < steps.length - 1) return quiz(n + 1);
+    const { nome, preferencias, restricoes, extra, ...choices } = draft;
+    db.profile = { ...db.profile, ...extra, nome, preferencias, restricoes };
+    db.quiz = { ...choices, version: 3 };
     draft = null;
     setupOpen = false;
     section = "";
@@ -225,7 +463,7 @@ function mealCards(d, template = false) {
           : "Adicionar alimentos";
       return btn(
         (template ? "template:" : "meal:") + i,
-        `${dish(i)}<span class="mealText"><small>${esc(timeOf(i))} ${check ? " · " + esc(check) : ""}</small><b>${name}</b><span class="wrap">${esc(line || fallback)}</span></span><span class="mealAction">${icon(items.length || check ? 10 : 11)}</span>`,
+        `${dish(i)}<span class="mealText"><small>${esc(timeOf(i))} ${check ? " · " + esc(check) : ""}</small><b>${name}</b><span class="wrap">${esc(line || fallback)}</span>${check === "Pulei" ? "" : breakdown(pairs(items, template ? planned.amounts : d.amounts?.[i]), true)}</span><span class="mealAction">${icon(items.length || check ? 10 : 11)}</span>`,
         "mealTile" + (check ? " logged" : ""),
       );
     })
@@ -233,12 +471,13 @@ function mealCards(d, template = false) {
 }
 function today() {
   const d = day(offset),
-    total = d.checks.filter(Boolean).length;
+    total = d.items.filter((items, i) => items.length || d.checks[i]).length;
   return `<div class="row dayTitle"><div><small>${date(offset).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${offset ? "Refeições" : "Hoje"}</h1></div>${btn("repeat", "Repetir ontem", "repeat")}</div>
  <div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
+ ${db.quiz.version !== 3 ? btn("quiz", "Completar meu perfil · novo quiz", "wide primary") : ""}
  ${db.quiz.review && db.quiz.review <= stamp(0) && !offset ? btn("review", "Rever minha rotina", "wide primary") : ""}
  <div class="row heading"><h2>Minhas refeições</h2><small>${total} de 4 registradas</small></div>
- ${mealCards(d)}
+ ${daySummary(d)}${mealCards(d)}
  <div class="row water"><b>Água · ${d.water * 250} ml</b><div class="row">${btn("less", "−")}${btn("more", "+ 250 ml")}</div></div>
  ${d.notes ? `<section class="card wrap"><b>Minha revisão</b><p>${esc(d.notes)}</p></section>` : ""}`;
 }
@@ -250,7 +489,14 @@ function describe(items, amounts = {}) {
   return items
     .map((f) => {
       const a = amounts?.[f];
-      return a?.value ? f + " · " + a.value + " " + a.unit : f;
+      return a?.value
+        ? f +
+            " · " +
+            a.value +
+            " " +
+            a.unit +
+            (a.equiv ? " (" + a.equiv + " " + refUnit(f) + ")" : "")
+        : f;
     })
     .join(", ");
 }
@@ -261,7 +507,9 @@ function progress() {
   <section class="card"><b>Refeições registradas</b>
   <div class="chart">${week
     .map((d, i) => {
-      const count = d.checks.filter(Boolean).length;
+      const count = d.items.filter(
+        (items, i) => items.length || d.checks[i],
+      ).length;
       return (
         "<div>" +
         count +
@@ -299,7 +547,7 @@ function profile() {
   if (section === "data")
     return `${back}<h1>Conta e dados</h1>${accountCard()}<p>Os registros ficam na conta e neste aparelho enquanto você estiver conectado. Guarde as cópias exportadas em local privado.</p>${btn("erase", "Apagar diário", "wide danger")}${accountButton("delete", "Excluir conta completa", "wide danger")}`;
   if (section === "preferences")
-    return `${back}<h1>Preferências</h1><form id="profile" class="card">${[
+    return `${back}<h1>Meus dados</h1><form id="profile" class="card">${[
       ["nome", "Nome"],
       ["preferencias", "Preferências alimentares"],
       ["restricoes", "Alimentos que evita"],
@@ -310,10 +558,11 @@ function profile() {
       )
       .join(
         "",
-      )}<p>Confira os ingredientes. A lista não filtra alergias.</p><button class="primary wide">Salvar perfil</button></form>`;
+      )}<h2>Perfil</h2>${profileInputs(bioFields, db.profile)}<h2>Medidas opcionais</h2><div class="measures">${profileInputs(measures, db.profile)}</div><h2>Cuidados</h2>${profileInputs(health, db.profile)}<p>Confira os ingredientes. A lista não filtra alergias.</p><button class="primary wide">Salvar perfil</button></form>`;
   return `<h1>Perfil</h1><section class="card wrap"><b>${esc(db.profile.nome || "Minha conta")}</b><p>${esc(user.email)}</p><small id="syncNote">${esc(status15)}</small></section>
+ ${personalSummary(db.profile)}
  ${[
-   ["section:preferences", "Preferências alimentares"],
+   ["section:preferences", "Editar meus dados"],
    ["quiz", "Rever respostas do quiz"],
    ["alerts", "Lembretes"],
    ["section:data", "Conta e dados"],
@@ -379,15 +628,16 @@ function edit(i, template = false) {
   }
   if (suggest) usePlan();
 
-  let status = d.checks[i];
+  let status = template ? "" : d.checks[i];
   modal(
     (template ? "Plano · " : "") + meals[i],
     `<div class="plateIntro">${dish(i)}<div><small>${esc(timeOf(i))} · ${template ? "MEU PLANO" : date(offset).toLocaleDateString("pt-BR")}</small><b id="totalFoods"></b></div></div>
     ${fromPlan ? `<section class="card"><b>Porções do seu plano</b><p class="wrap">${esc(describe(planned.items, planned.amounts))}</p>${btn("apply", "Usar porções do plano")}</section>` : ""}${!template && db.plan[i] ? `<p class="wrap">${esc(db.plan[i])}</p>` : ""}
   ${db.profile.preferencias ? `<p class="wrap">Preferências · ${esc(db.profile.preferencias)}</p>` : ""}
+  ${db.profile.alergias ? `<p class="wrap"><b>Alergias e intolerâncias</b> · ${esc(db.profile.alergias)}. Confira os ingredientes.</p>` : ""}
   ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
   <input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
-  <div id="filters"></div><div class="results"></div><div id="chosen"></div>
+  <div id="filters"></div><div class="results"></div><div id="chosen"></div><div id="estimate" aria-live="polite"></div>
   ${template ? `<label>Orientações e trocas<textarea id="instructions" maxlength="1500" rows="3" placeholder="Anote as orientações recebidas">${esc(db.plan[i])}</textarea></label>` : ""}
   <div ${template ? "hidden" : ""}>
   <small>Como foi a refeição?</small><div id="checks" class="actions"></div></div>
@@ -398,7 +648,14 @@ function edit(i, template = false) {
   dialog.scrollTop = 0;
   const groups = ["Todos", "Grãos", "Hortaliças", "Frutas", "Outros"];
   let group = 0;
+  const recalc = () => {
+    $("#estimate").innerHTML =
+      !template && status === "Pulei"
+        ? "Refeição pulada. Não entra na estimativa do dia."
+        : breakdown(pairs([...chosen], amounts));
+  };
   const refresh = () => {
+    recalc();
     $("#totalFoods").textContent =
       chosen.size === 0
         ? "Escolha seus alimentos"
@@ -423,11 +680,12 @@ function edit(i, template = false) {
             : "",
         )
         .join("") || "<p>Nenhum resultado. Tente outro nome.</p>";
+    dialog.classList.toggle("withItems", chosen.size > 0);
     $("#chosen").innerHTML = [...chosen]
       .map((f) => {
         const id = foods.indexOf(f);
         const a = amounts[f] || {};
-        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div><div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${a.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div></div>`;
+        return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div><div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label></div>`;
       })
       .join("");
     $("#checks").innerHTML = ["Feita", "Troquei", "Pulei"]
@@ -436,13 +694,18 @@ function edit(i, template = false) {
   };
   $("#chosen").oninput = (e) => {
     const input = e.target;
-    const id = input.dataset.amt ?? input.dataset.unit;
+    const id = input.dataset.amt ?? input.dataset.unit ?? input.dataset.equiv;
     if (id === undefined) return;
     const f = foods[id];
     const value = $('[data-amt="' + id + '"]')
       .value.trim()
       .replace(".", ",");
     amounts[f] = { value, unit: $('[data-unit="' + id + '"]').value };
+    const equiv = $('[data-equiv="' + id + '"]');
+    if (input !== equiv) equiv.value = "";
+    $('[data-extra="' + id + '"]').hidden = amounts[f].unit === refUnit(f);
+    if (equiv.value) amounts[f].equiv = equiv.value.trim().replace(".", ",");
+    recalc();
     input.setCustomValidity("");
   };
   $("#search").oninput = refresh;
@@ -465,11 +728,28 @@ function edit(i, template = false) {
     } else if (op === "check") status = status === v ? "" : v;
     else return;
     refresh();
+    if (op === "food" && chosen.has(foods[v])) {
+      $("#search").blur();
+      $('[data-amt="' + v + '"]')
+        .closest(".portion")
+        .scrollIntoView({ block: "center" });
+    }
   };
   $("#done").onclick = () => {
     const saved = {};
     for (const f of chosen) {
       const a = amounts[f];
+      if (
+        a?.equiv &&
+        (!a.value || !/^\d+(,\d+)?$/.test(a.equiv) || !(qty(a.equiv) > 0))
+      ) {
+        const field = $('[data-equiv="' + foods.indexOf(f) + '"]');
+        field.setCustomValidity(
+          "Confira a quantidade e o equivalente total ou deixe ambos em branco.",
+        );
+        field.reportValidity();
+        return;
+      }
       if (!a?.value) continue;
       if (
         !/^[0-9]+(,[0-9]+)?$/.test(a.value) ||
