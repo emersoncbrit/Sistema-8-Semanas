@@ -1,6 +1,6 @@
 const root = self.registration.scope;
 const prefix = "diario15-" + root;
-const cache = prefix + "-v3";
+const cache = prefix + "-v4";
 const files = [
   "./",
   "index.html",
@@ -14,7 +14,7 @@ self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(cache)
-      .then((c) => c.addAll(files))
+      .then((c) => c.addAll(files.map(url => new Request(url, {cache: "reload"}))))
       .then(() => self.skipWaiting()),
   );
 self.onactivate = (e) =>
