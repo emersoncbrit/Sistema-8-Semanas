@@ -4,9 +4,13 @@ import { slot } from "./server15/time.js";
 const sunday = [null, null, null, null, "09:00"];
 assert(slot("America/Sao_Paulo", sunday, new Date("2026-12-27T12:00Z")));
 assert(!slot("America/Sao_Paulo", sunday, new Date("2026-12-26T12:00Z")));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const browser = await chromium.launchPersistentContext("", {
+  executablePath: process.env.CHROMIUM,
+  viewport: { width: 390, height: 844 },
+  permissions: ["notifications"],
+});
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage();
   page.setDefaultTimeout(3500);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -43,8 +47,43 @@ try {
   await page.fill("[name=nome]", "Teste");
   await press("Salvar perfil");
   await click("alerts");
+  await page
+    .context()
+    .grantPermissions(["notifications"], {
+      origin: new URL(page.url()).origin,
+    });
+  await click("testNotification");
+  await page.getByText(/Teste local solicitado|Permita notificações/).waitFor();
+  console.log(await page.locator("#message").textContent());
   await page.check("[name=a4]");
+  await page.fill("[name=t4]", "11:35");
+  await page.check("[name=silent]");
   await press("Salvar lembretes");
+  assert.equal((await data()).silent, true);
+  await click("alerts");
+  await page.uncheck("[name=silent]");
+  await page.fill("[name=t4]", "09:00");
+  await press("Salvar lembretes");
+  assert.equal((await data()).silent, false);
+  await click("tab:0");
+  await click("meal:3");
+  await click("check:Troquei");
+  await press("Salvar refeição");
+  await click("meal:2");
+  await click("check:Pulei");
+  await press("Salvar refeição");
+  await click("meal:0");
+  assert.equal(await page.locator(".results button").count(), 50);
+  await click("close");
+  await click("tab:2");
+  assert.equal(
+    await page
+      .locator(".chart div")
+      .last()
+      .innerText()
+      .then((t) => t[0]),
+    "2",
+  );
   await click("theme");
   await page.context().setOffline(true);
   await page.reload();

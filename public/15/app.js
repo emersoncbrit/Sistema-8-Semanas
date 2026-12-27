@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+const api = "https://sxvmjdqpzbxsjcccqouy.supabase.co/functions/v1/diario-push";
 const key = "diario15-v1";
 const empty = () => ({
   days: {},
@@ -90,7 +91,7 @@ const weekday = (n) =>
 function today() {
   const d = day(offset);
   const total = d.checks.filter(Boolean).length;
-  return `<div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
+  return `${db.profile.nome ? `<p class="wrap">Olá, ${esc(db.profile.nome)}!</p>` : ""}<div class="week">${range.map((n) => btn("date:" + n, weekday(n) + "<b>" + date(n).getDate() + "</b>", n === offset ? "on" : "")).join("")}</div>
   <section class="hero"><img src="bowl.svg" alt=""><small>${offset ? weekday(offset).toUpperCase() + " · " + date(offset).toLocaleDateString("pt-BR") : "HOJE"} · ${total} DE 4 REGISTROS</small>
   <h1>${total === 4 ? "Dia registrado." : "O que vai no prato?"}</h1>
   ${btn(
@@ -165,7 +166,7 @@ function profile() {
     .join("")}
   <p>Confira os ingredientes de cada alimento. A busca não filtra alergias.</p><button class="wide primary">Salvar perfil</button></form>
   ${btn("alerts", "Meus lembretes", "wide")}
-  <a href="../" class="wide">Voltar ao Sistema de treinos</a>
+  <a href="https://sistema-8-semanas.vercel.app/" class="wide">Voltar ao Sistema de treinos</a>
   <h2>Privacidade</h2><p>O 15% não cria conta nem sincroniza seu diário. Limpar os dados do navegador também apaga os registros.</p>
   ${btn("erase", "Apagar dados do 15%", "wide danger")}
   <small>Alimentos com nomes adaptados da <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · 4ª edição</a></small>`;
@@ -198,12 +199,14 @@ const normalize = (s) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 function edit(i) {
+  const selectedDay = stamp(offset);
   const d = day(offset);
   const chosen = new Set(d.items[i]);
   let status = d.checks[i];
   modal(
     meals[i],
     `<p class="wrap">${esc(db.plan[i] || "Escolha os alimentos desta refeição.")}</p>
+  ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
   <input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
   <div class="results"></div><div id="chosen" class="actions"></div>
   <small>Como foi a refeição?</small><div id="checks" class="actions"></div>
@@ -242,10 +245,10 @@ function edit(i) {
   };
   $("#done").onclick = () => {
     dialog.close();
-    update((entry) => {
-      entry.items[i] = [...chosen];
-      entry.checks[i] = status || "";
-    });
+    d.items[i] = [...chosen];
+    d.checks[i] = status || "";
+    db.days[selectedDay] = d;
+    save();
   };
   refresh();
 }
@@ -307,6 +310,28 @@ document.addEventListener("click", async (e) => {
       toast("Alimentos adicionados. Marcações preservadas.");
       break;
     }
+    case "testNotification":
+      try {
+        if (
+          !("Notification" in window) ||
+          (Notification.permission === "default"
+            ? await Notification.requestPermission()
+            : Notification.permission) !== "granted"
+        )
+          throw Error();
+        const reg = await worker;
+        await reg.showNotification("15%", {
+          body: "Seu aviso de teste chegou.",
+          tag: "diario15-test",
+        });
+        $("#message").textContent =
+          "Teste local solicitado. Confira as notificações do aparelho.";
+      } catch {
+        if ($("#message"))
+          $("#message").textContent =
+            "Permita notificações nas configurações. No iPhone, abra o app pela Tela de Início.";
+      }
+      break;
     case "alerts":
       alerts();
       break;
@@ -317,7 +342,7 @@ document.addEventListener("click", async (e) => {
       );
       break;
     case "confirm":
-      if (db.push && !(await disablePush())) {
+      if ((db.push || db.expires) && !(await disablePush())) {
         modal(
           "Servidor indisponível",
           "<p>Não foi possível confirmar a remoção no servidor. Você pode apagar o diário local agora. A inscrição remota expira em até 90 dias.</p>" +
@@ -365,18 +390,20 @@ function alerts() {
   <form id="alerts">${reminders.map((name, i) => `<div class="row"><label><input name="a${i}" type="checkbox" ${db.alerts[i] ? "checked" : ""}> ${name}</label><input aria-label="Horário de ${name}" type="time" required name="t${i}" value="${db.times?.[i] || times[i]}"></div>`).join("")}
   <label><input type="checkbox" name="silent" ${db.silent ? "checked" : ""}> Modo silencioso · pausar tudo</label>
   <label><input type="checkbox" name="push" ${db.push ? "checked" : ""}> Receber com o app fechado</label>
-  <p id="message">${db.silent ? "Lembretes pausados." : db.push ? "Push configurado por 90 dias. Salve novamente para renovar." : "Avisos apenas com o app aberto."}</p>
+  <p>No iPhone, adicione o 15% à Tela de Início pelo menu Compartilhar e abra pelo ícone para receber notificações.</p>
+  ${btn("testNotification", "Testar notificação local", "wide")}
+  <p id="message" role="status">${db.silent ? "Lembretes pausados." : db.push ? "Push configurado por 90 dias. Salve novamente para renovar." : "Avisos apenas com o app aberto."}</p>
   <button class="primary wide">Salvar lembretes</button></form>`,
   );
 }
 async function disablePush() {
-  if (!db.push) return true;
+  if (!db.push && !db.expires) return true;
   try {
     const reg = await worker;
     if (!reg) throw Error();
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
-      const result = await fetch("./api/remove", {
+      const result = await fetch(api + "/remove", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sub }),
@@ -385,6 +412,7 @@ async function disablePush() {
       await sub.unsubscribe();
     }
     db.push = false;
+    db.expires = null;
     return true;
   } catch {
     modal(
@@ -400,21 +428,28 @@ async function enable(f) {
     f.has("a" + i) ? f.get("t" + i) : null,
   );
   const silent = f.has("silent");
+  if (f.has("push") && !silent && !schedule.some(Boolean)) {
+    $("#message").textContent =
+      "Selecione ao menos um horário para ativar o envio.";
+    return;
+  }
   const push = f.has("push") && !silent && schedule.some(Boolean);
-  const submit = $("#alerts button");
+  const submit = $("#alerts .primary");
   submit.disabled = true;
   try {
     if (push) {
       if (
         !("PushManager" in window) ||
         !("Notification" in window) ||
-        (await Notification.requestPermission()) !== "granted"
+        (Notification.permission === "default"
+          ? await Notification.requestPermission()
+          : Notification.permission) !== "granted"
       )
         throw Error("Permissão indisponível.");
       const reg = await worker;
       if (!reg?.active) throw Error("Aguarde a instalação do aplicativo.");
       const cfg = await (
-        await fetch("./api/key", { cache: "no-store" })
+        await fetch(api + "/key", { cache: "no-store" })
       ).json();
       if (!cfg.key) throw Error();
       const sub =
@@ -423,7 +458,7 @@ async function enable(f) {
           userVisibleOnly: true,
           applicationServerKey: cfg.key,
         }));
-      const res = await fetch("./api/schedule", {
+      const res = await fetch(api + "/schedule", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -433,6 +468,7 @@ async function enable(f) {
         }),
       });
       if (!res.ok) throw Error();
+      db.expires = Date.parse((await res.json()).expires);
     } else if (!(await disablePush())) return;
     Object.assign(db, {
       alerts: schedule,
@@ -441,6 +477,7 @@ async function enable(f) {
       push,
     });
     dialog.close();
+    lastMinute = "";
     save(
       silent
         ? "Lembretes pausados."
@@ -466,7 +503,23 @@ function tick() {
     offset = 0;
     render();
   }
-  if (db.silent || db.push || hhmm === lastMinute || document.hidden) return;
+  if (
+    db.push &&
+    (db.expires <= Date.now() ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted")
+  ) {
+    db.push = false;
+    toast("Reative os lembretes para receber com o app fechado.");
+  }
+  if (
+    db.silent ||
+    db.push ||
+    hhmm === lastMinute ||
+    document.hidden ||
+    dialog.open
+  )
+    return;
   lastMinute = hhmm;
   const due = reminders.filter(
     (_, i) => db.alerts[i] === hhmm && (i !== 4 || now.getDay() === 0),

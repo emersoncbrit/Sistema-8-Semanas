@@ -10,9 +10,8 @@ Na raiz, após instalar as dependências e o navegador do Playwright, rode `pyth
 
 ## Lembretes
 
-Com o app visível, os avisos locais usam o relógio do aparelho. O envio com o app fechado requer HTTPS, permissão e um serviço persistente. O deploy estático da Vercel sozinho não executa esse processo.
+A versão publicada usa a função diario-push no Supabase e a tarefa diario15-reminders. A cada minuto o Postgres verifica o fuso de cada inscrição, descarta inscrições vencidas e só chama a função quando há uma entrega pendente. Os dados de autenticação do agendador e as chaves do Web Push ficam no Vault. Os lembretes não compartilham a fila do app de treinos.
 
-1. Em server15 com Node 24, rode `npm install`, `node test.js` e gere as chaves uma vez com `npx web-push generate-vapid-keys`.
-2. Configure no ambiente do processo VAPID_PUBLIC, VAPID_PRIVATE, CONTACT (mailto do operador), APP_ORIGIN (origem HTTPS sem barra final) e DB_PATH (arquivo SQLite privado, persistente e fora do site). Não inclua segredos no Git ou no frontend.
-3. Inicie uma instância com `npm start`. Encaminhe /15/api/* na mesma origem ao processo em 127.0.0.1 na porta 8787, preservando o caminho. Limite requisições por IP e tamanho no proxy. Não registre corpos de pedidos. O serviço aceita endpoints de Google, Mozilla e Apple. Valide a entrega em aparelho real antes da publicação.
-4. Para renovar a inscrição ou mudar de fuso, salve os lembretes novamente. A inscrição, fuso e horários expiram em 90 dias. Pausar ou excluir online solicita remoção imediata. Se o navegador perder os dados, a inscrição remota pode persistir até expirar. O texto enviado é genérico para preservar a privacidade na tela bloqueada.
+Em Perfil → Meus lembretes, escolha horários e marque Receber com o app fechado. No iPhone, primeiro adicione o app à Tela de Início e abra pelo ícone. O botão de teste exibe uma notificação local. Para testar o percurso remoto, defina um horário alguns minutos à frente, salve com permissão e feche o app. As mensagens são genéricas por privacidade. O modo silencioso cancela o envio. Salve novamente ao mudar de fuso ou em até 90 dias para renovar. Sem push, avisos aparecem com a tela do diário aberta.
+
+O endpoint da inscrição, a prova de controle da inscrição, o fuso, os horários e o controle de envio ficam na tabela protegida diario_devices. Os registros do diário não são transmitidos. É necessário acesso à internet para cancelar a inscrição no servidor. Limpar o navegador sem cancelar pode deixar o cadastro remoto até expirar. A pasta server15 contém uma alternativa local de desenvolvimento, sem uso em produção.
