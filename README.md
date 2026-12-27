@@ -1,5 +1,7 @@
 # Sistema 12 Semanas
 
+[15% · Diário alimentar](DIARIO15.md) disponível em Ajustes nos dois ciclos.
+
 [Aplicativo](https://sistema-8-semanas.vercel.app/) · [Android 2.0](android/Sistema-12-Semanas.apk) · [Calendário preenchível](public/Treinos-12-Semanas.pdf) · [Guia](DESCRICAO.md)
 
 O plano de 12 semanas começa no dia da ativação. Para mudar do clássico, use **Ajustes → Plano de 12 semanas → Iniciar 12 semanas**. O seletor aparece no primeiro acesso de novos usuários. A data original do clássico continua valendo. As duas agendas têm progresso independente.
