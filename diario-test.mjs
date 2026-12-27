@@ -25,10 +25,31 @@ try {
   const data = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("diario15-v1")));
   if (process.env.SCREEN) await page.screenshot({ path: "/tmp/15.png" });
+  await click("next");
+  await page.locator('[data-choice="1"]').click();
+  await click("next");
+  await page.fill("#review", "2030-04-17");
+  await click("next");
+  assert.equal((await data()).quiz.mode, 1);
+  await click("template:1");
+  await click("food:10");
+  await page.fill('[data-amt="10"]', "1,5");
+  await page.selectOption('[data-unit="10"]', "colher(es)");
+  await press("Salvar porções");
+  await click("tab:0");
+  await click("meal:1");
+  assert.equal(await page.inputValue('[data-amt="10"]'), "1,5");
+  await page.fill('[data-amt="10"]', "2");
+  await press("Salvar refeição");
+  assert.equal(
+    Object.values((await data()).templates[1].amounts)[0].value,
+    "1,5",
+  );
   await click("date:-1");
   await click("meal:1");
   await page.fill("#search", "feijao");
   await click("food:10");
+  await page.fill('[data-amt="10"]', "3");
   await click("check:Feita");
   await press("Salvar refeição");
   await click("date:0");
@@ -36,7 +57,10 @@ try {
   await click("repeat");
   await click("more");
   await click("train");
-  const current = Object.values((await data()).days).at(-1);
+  const current = Object.entries((await data()).days)
+    .sort()
+    .at(-1)[1];
+  assert.equal(Object.values(current.amounts[1])[0].value, "2");
   assert.equal(current.items[1].length, 1);
   assert(!current.checks[1]);
   assert(current.train && current.water === 1);
@@ -47,11 +71,9 @@ try {
   await page.fill("[name=nome]", "Teste");
   await press("Salvar perfil");
   await click("alerts");
-  await page
-    .context()
-    .grantPermissions(["notifications"], {
-      origin: new URL(page.url()).origin,
-    });
+  await page.context().grantPermissions(["notifications"], {
+    origin: new URL(page.url()).origin,
+  });
   await click("testNotification");
   await page.getByText(/Teste local solicitado|Permita notificações/).waitFor();
   console.log(await page.locator("#message").textContent());
@@ -102,6 +124,13 @@ try {
       );
     }
   }
+  await click("quiz");
+  await click("next");
+  await page.locator('[data-choice="0"]').click();
+  await click("next");
+  await click("next");
+  assert.equal((await data()).quiz.mode, 0);
+  await click("tab:3");
   await click("erase");
   await click("confirm");
   assert.equal(await data(), null);

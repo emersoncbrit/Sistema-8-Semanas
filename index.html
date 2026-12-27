@@ -2,6 +2,12 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Keep login callbacks, offline training and explicit training links intact.
+      if (location.pathname === "/" && !location.search && !location.hash && navigator.onLine) {
+        location.replace("/15/");
+      }
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
