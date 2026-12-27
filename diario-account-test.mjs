@@ -107,6 +107,10 @@ async function quizFlow(p, mode = 0) {
   await p.click("#setup .primary");
   await p.fill("[name=alergias]", "Castanhas");
   await p.click("#setup .primary");
+  await p.selectOption('[data-pick="0"]', "30");
+  await p.selectOption('[data-pick="1"]', "0");
+  await screen(p, "favorites8");
+  await p.click("#setup .primary");
   await p.click("#setup .primary");
   await p.locator(".mealTile").first().waitFor();
 }
@@ -204,11 +208,22 @@ try {
   await click(q, "template:1");
   await q.fill("#search", "feijao");
   await click(q, "food:10");
+  await q.fill('[data-amt="10"]', "82");
   await q.fill("#instructions", "Anotação de teste");
   await q.click("#done");
   await click(q, "tab:0");
   await click(q, "meal:1");
   await q.getByText("Anotação de teste").waitFor();
+  assert.equal(await q.locator("[data-amt]").count(), 0);
+  await click(q, "quick:10");
+  assert.equal(await q.inputValue('[data-amt="10"]'), "82");
+  await click(q, "quick:0");
+  assert.equal(await q.inputValue('[data-amt="0"]'), "");
+  await q.getByText(/Sem porção cadastrada/).waitFor();
+  await q.fill('[data-amt="10"]', "65");
+  await click(q, "apply");
+  assert.equal(await q.inputValue('[data-amt="10"]'), "65");
+  await screen(q, "meal8");
   await click(q, "check:Troquei");
   await q.click("#done");
   await click(q, "more");
