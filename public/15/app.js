@@ -135,7 +135,100 @@ const measures = [
   ["pescoco", "Pescoço (cm)", 0.1],
   ["quadril", "Quadril (cm)", 0.1],
 ];
+const careChoices = [
+  "Nenhuma dessas situações",
+  "Gestação",
+  "Amamentação",
+  "Histórico de transtorno alimentar",
+  "Mais de uma dessas situações",
+  "Prefiro não informar",
+];
+const adult = (age) =>
+  /^\d{2,3}$/.test(String(age)) && Number(age) >= 18 && Number(age) <= 125;
+function careNotice(p) {
+  const height = Number(p.altura) / 100;
+  const low =
+    height > 0 &&
+    Number(p.peso) > 0 &&
+    Number(p.peso) / (height * height) < 18.5;
+  const special = careChoices.slice(1, 5).includes(p.cuidado);
+  return low || special || String(p.saude || "").trim()
+    ? '<section class="card" role="status"><b>Orientação profissional</b><p>Converse com um profissional de saúde antes de alterar sua alimentação. Este diário não faz diagnóstico nem prescreve emagrecimento.</p></section>'
+    : "";
+}
+const foodGroups = [
+  [
+    "Leite e derivados",
+    [40, 41, 42],
+    ["leite", "lactose", "laticinios", "proteina do leite"],
+  ],
+  ["Ovo", [43], ["ovos", "ovo"]],
+  ["Trigo", [3, 4, 5], ["trigo"]],
+  ["Glúten", [2, 3, 4, 5], ["gluten"]],
+  ["Peixes", [46, 47], ["peixe", "peixes"]],
+  ["Amendoim", [49], ["amendoim"]],
+  ["Castanhas", [48], ["castanha", "castanhas", "castanha do para"]],
+  [
+    "Carnes e peixes",
+    [44, 45, 46, 47],
+    ["carnes e peixes", "vegetariano", "vegetariana"],
+  ],
+  ["Origem animal", [40, 41, 42, 43, 44, 45, 46, 47], ["vegano", "vegana"]],
+];
+const foodKey = (x) => normalize(String(x)).trim().replace(/[- ]+/g, " ");
+function exclusions(p) {
+  const list = new Set(String(p.filtros || "").split(","));
+  const terms = [
+    p.restricoes,
+    p.alergias,
+    ...String(p.preferencias || "")
+      .split(/[,;]/)
+      .filter((x) => /^(vegetarian[ao]|vegan[ao])$/.test(foodKey(x))),
+  ]
+    .map((x) => x || "")
+    .join(",")
+    .split(/[,;\n]|\s+e\s+/i)
+    .map(foodKey)
+    .filter(Boolean);
+  const blocked = new Set();
+  foodGroups.forEach(([name, idx, aliases], i) => {
+    if (
+      list.has(String(i)) ||
+      terms.some((t) => aliases.includes(t) || t === foodKey(name))
+    )
+      for (const n of idx) blocked.add(foods[n]);
+  });
+  for (const f of foods)
+    if (
+      terms.some(
+        (t) =>
+          t.length >= 3 && (" " + foodKey(f) + " ").includes(" " + t + " "),
+      )
+    )
+      blocked.add(f);
+  return blocked;
+}
+function filterFields(p) {
+  const list = String(p.filtros || "").split(",");
+  return (
+    '<fieldset class="foodRules"><legend>Ocultar da lista de alimentos</legend>' +
+    foodGroups
+      .map(
+        ([label], i) =>
+          `<label><input type="checkbox" name="bloqueio" value="${i}" ${list.includes(String(i)) ? "checked" : ""}> ${label}</label>`,
+      )
+      .join("") +
+    "</fieldset><p>Use os grupos para filtrar. Também reconhecemos alguns nomes em restrições e alergias, separados por vírgulas. O filtro não verifica receitas nem contaminação cruzada. Confira os rótulos.</p>"
+  );
+}
+function readCare(data) {
+  const values = Object.fromEntries(data);
+  delete values.bloqueio;
+  values.filtros = data.getAll("bloqueio").join(",");
+  return values;
+}
 const health = [
+  ["cuidado", "Alguma destas situações se aplica a você?", careChoices],
   ["alergias", "Alergias e intolerâncias"],
   ["saude", "Condições de saúde e cuidados"],
   ["objetivo", "O que deseja acompanhar no diário?"],
@@ -145,6 +238,10 @@ function profileInputs(fields, p) {
   return fields
     .map(([k, label, t]) => {
       const v = esc(p[k]);
+      if (k === "idade")
+        return `<label>Idade em anos · obrigatório<input type="number" name="idade" required min="18" max="125" step="1" inputmode="numeric" value="${v}"></label><small>Uso exclusivo para pessoas com 18 anos ou mais.</small>`;
+      if (k === "cuidado")
+        return `<label>${label}<select required name="cuidado"><option value="">Selecione uma resposta</option>${careChoices.map((c) => `<option ${c === p.cuidado ? "selected" : ""}>${c}</option>`).join("")}</select></label>`;
       return (
         "<label>" +
         label +
@@ -357,7 +454,9 @@ function recentFoods(i, dayKey) {
 function quizComplete() {
   const q = db.quiz;
   return (
-    q?.version === 4 &&
+    q?.version === 5 &&
+    adult(db.profile.idade) &&
+    careChoices.includes(db.profile.cuidado) &&
     [0, 1].includes(q.mode) &&
     Array.isArray(q.hours) &&
     q.hours.length === meals.length &&
@@ -398,18 +497,24 @@ function quiz(n = 0) {
   document.body.classList.add("onboarding");
   $("header div").hidden = true;
   $("nav").replaceChildren();
+  const blocked = exclusions({ ...draft.extra, restricoes: draft.restricoes });
+  if (n === 6)
+    draft.favorites = draft.favorites.map((items) =>
+      items.filter((f) => !blocked.has(f)),
+    );
   const steps = [
     [
       "Como quer organizar suas refeições?",
       db.quiz && !quizComplete()
         ? "Para acessar o diário, revise as oito etapas. Mantivemos suas respostas anteriores."
         : "Escolha o formato do seu diário.",
-      modes
-        .map(
-          (m, i) =>
-            `<button type="button" class="choice" data-mode="${i}" aria-pressed="${draft.mode === i}"><b>${m}</b><small>${i ? "Guarde o cardápio e as porções que seu nutricionista indicou." : "Escolha os alimentos e registre suas refeições ao longo do dia."}</small></button>`,
-        )
-        .join(""),
+      profileInputs(bioFields.slice(0, 1), draft.extra) +
+        modes
+          .map(
+            (m, i) =>
+              `<button type="button" class="choice" data-mode="${i}" aria-pressed="${draft.mode === i}"><b>${m}</b><small>${i ? "Guarde o cardápio e as porções que seu nutricionista indicou." : "Escolha os alimentos e registre suas refeições ao longo do dia."}</small></button>`,
+          )
+          .join(""),
     ],
     [
       "O que costuma ir no seu prato?",
@@ -429,7 +534,7 @@ function quiz(n = 0) {
     [
       "Qual é a sua rotina?",
       "Dados opcionais. As respostas ficam no aparelho e sincronizam com sua conta. Você pode apagá-las no Perfil.",
-      profileInputs(bioFields, draft.extra),
+      profileInputs(bioFields.slice(1), draft.extra),
     ],
     [
       "Quer guardar suas medidas?",
@@ -440,8 +545,8 @@ function quiz(n = 0) {
     ],
     [
       "Quais cuidados quer lembrar?",
-      "Compartilhe apenas o que desejar. As alergias aparecem ao registrar refeições. O app não verifica ingredientes.",
-      profileInputs(health, draft.extra),
+      "Você pode escolher não informar. As respostas são salvas na conta. A triagem não substitui uma consulta.",
+      profileInputs(health, draft.extra) + filterFields(draft.extra),
     ],
     [
       "O que gosta de comer em cada refeição?",
@@ -449,21 +554,21 @@ function quiz(n = 0) {
       meals
         .map(
           (m, i) =>
-            `<section class="picks"><b>${m}</b><select aria-label="Adicionar favorito ao ${m}" data-pick="${i}"><option value="">Adicionar alimento…</option>${foods.map((f, j) => `<option value="${j}">${esc(f)}</option>`).join("")}</select><div class="chips" id="fav${i}"></div></section>`,
+            `<section class="picks"><b>${m}</b><select aria-label="Adicionar favorito ao ${m}" data-pick="${i}"><option value="">Adicionar alimento…</option>${foods.map((f, j) => (blocked.has(f) ? "" : `<option value="${j}">${esc(f)}</option>`)).join("")}</select><div class="chips" id="fav${i}"></div></section>`,
         )
         .join(""),
     ],
     [
       "Tudo certo para começar?",
       "Confira as respostas. A data serve para rever a rotina, sem previsão de mudança corporal.",
-      `${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div><small class="wrap">${esc(draft.favorites[i].join(", "))}</small>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
+      `${careNotice(draft.extra)}${personalSummary({ ...draft.extra, ...draft })}<section class="card"><b>${modes[draft.mode] || ""}</b>${meals.map((m, i) => `<div class="row recap"><span>${m}</span><b>${esc(draft.hours[i])}</b></div><small class="wrap">${esc(draft.favorites[i].join(", "))}</small>`).join("")}</section><label>Data da revisão (opcional)<input type="date" id="review" name="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? esc(draft.review) : ""}"></label>`,
     ],
   ];
   const [title, copy, fields] = steps[n];
   $("main").innerHTML =
     `<form id="setup" class="quiz"><div class="row"><small>SEU PLANO · ${n + 1} DE ${steps.length}</small>${quizComplete() ? btn("cancelQuiz", "Cancelar", "quiet") : accountButton("logout", "Sair", "quiet")}</div><progress value="${n + 1}" max="${steps.length}"></progress><h1>${title}</h1><p>${copy}</p>${fields}<div class="actions">${n ? btn("previous", "Voltar") : ""}<button class="primary" ${!n && draft.mode === null ? "disabled" : ""}>${n === steps.length - 1 ? "Confirmar e concluir" : "Continuar"}</button></div></form>`;
   const form = $("#setup");
-  if ([1, 3, 4, 5, 6].includes(n)) {
+  if ([1, 3, 4, 6].includes(n)) {
     const next = form.querySelector(".primary");
     const updateNext = () => {
       const answered =
@@ -510,11 +615,13 @@ function quiz(n = 0) {
   }
   function collect() {
     const data = new FormData(form);
+    if (n === 0) draft.extra.idade = data.get("idade");
     if (n === 1)
       for (const k of ["nome", "preferencias", "restricoes"])
         draft[k] = data.get(k).trim();
     if (n === 2) draft.hours = meals.map((_, i) => data.get("h" + i));
-    if (n >= 3 && n <= 5) for (const [k, v] of data) draft.extra[k] = v.trim();
+    if (n >= 3 && n <= 4) for (const [k, v] of data) draft.extra[k] = v.trim();
+    if (n === 5) Object.assign(draft.extra, readCare(data));
     if (n === steps.length - 1) draft.review = data.get("review");
   }
   form.onclick = (e) => {
@@ -542,10 +649,12 @@ function quiz(n = 0) {
     e.stopPropagation();
     if (!validSession() || !ready || draft.mode === null) return;
     collect();
+    if (!adult(draft.extra.idade)) return quiz(0);
+    if (n >= 5 && !careChoices.includes(draft.extra.cuidado)) return quiz(5);
     if (n < steps.length - 1) return quiz(n + 1);
     const { nome, preferencias, restricoes, extra, ...choices } = draft;
     db.profile = { ...db.profile, ...extra, nome, preferencias, restricoes };
-    db.quiz = { ...choices, version: 4 };
+    db.quiz = { ...choices, version: 5 };
     draft = null;
     setupOpen = false;
     section = "";
@@ -599,7 +708,7 @@ function plan() {
   const refs = meals.filter((_, i) =>
     db.templates?.[i]?.items?.some((f) => db.templates[i].amounts?.[f]?.value),
   ).length;
-  return `<h1>Meu plano</h1>
+  return `<h1>Meu plano</h1>${careNotice(db.profile)}
  <section class="card wrap"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div>
  ${db.profile.objetivo ? `<p>Meu objetivo · ${esc(db.profile.objetivo)}</p>` : ""}
  <h2>${review()}</h2><small>A data indica a próxima revisão da rotina. O diário não prevê mudanças corporais.</small>
@@ -656,7 +765,8 @@ function progress() {
           " · " +
           date(n).getDate() +
           " · " +
-          day(n).checks.filter(Boolean).length +
+          day(n).items.filter((items, i) => items.length || day(n).checks[i])
+            .length +
           " registros " +
           icon(10),
         "wide",
@@ -680,7 +790,7 @@ function profile() {
       )
       .join(
         "",
-      )}<h2>Perfil</h2>${profileInputs(bioFields, db.profile)}<h2>Medidas opcionais</h2><div class="measures">${profileInputs(measures, db.profile)}</div><h2>Cuidados</h2>${profileInputs(health, db.profile)}<p>Confira os ingredientes. A lista não filtra alergias.</p><button class="primary wide">Salvar perfil</button></form>`;
+      )}<h2>Perfil</h2>${profileInputs(bioFields, db.profile)}<h2>Medidas opcionais</h2><div class="measures">${profileInputs(measures, db.profile)}</div><h2>Cuidados</h2>${profileInputs(health, db.profile)}${filterFields(db.profile)}<button class="primary wide">Salvar perfil</button></form>`;
   return `<h1>Perfil</h1><section class="card wrap"><b>${esc(db.profile.nome || "Minha conta")}</b><p>${esc(user.email)}</p><small id="syncNote">${esc(status15)}</small></section>
  ${personalSummary(db.profile)}
  ${[
@@ -738,13 +848,15 @@ function edit(i, template = false) {
   const amounts = structuredClone(
     (template ? planned.amounts : d.amounts?.[i]) || {},
   );
-  const fromPlan = !template && planned.items.length > 0;
+  const blocked = exclusions(db.profile);
+  const fromPlan = !template && planned.items.some((f) => !blocked.has(f));
   const auto = fromPlan && offset === 0;
   const reference = (f) =>
     planned.items.includes(f) && planned.amounts?.[f]?.value
       ? planned.amounts[f]
       : null;
   function add(f, apply = auto) {
+    if (blocked.has(f)) return;
     chosen.add(f);
     if (apply && reference(f) && !Object.hasOwn(amounts, f))
       amounts[f] = { ...reference(f) };
@@ -763,7 +875,7 @@ function edit(i, template = false) {
       ...pins,
       ...recentFoods(i, selectedDay),
     ]),
-  ];
+  ].filter((f) => !blocked.has(f));
   let status = template ? "" : d.checks[i];
   modal(
     (template ? "Plano · " : "") + meals[i],
@@ -772,6 +884,7 @@ function edit(i, template = false) {
   ${db.profile.preferencias ? `<p class="wrap">Preferências · ${esc(db.profile.preferencias)}</p>` : ""}
   ${db.profile.alergias ? `<p class="wrap"><b>Alergias e intolerâncias</b> · ${esc(db.profile.alergias)}. Confira os ingredientes.</p>` : ""}
   ${db.profile.restricoes ? `<p class="wrap">Suas restrições · ${esc(db.profile.restricoes)}. Confira os ingredientes.</p>` : ""}
+  ${blocked.size ? `<small>${blocked.size} itens ocultos pelos filtros. Confira sempre os ingredientes.</small>` : ""}
   <div id="fastFoods"></div><input type="search" id="search" aria-label="Buscar" placeholder="Buscar entre 50 alimentos">
   <div id="filters"></div><div class="results"></div><div id="chosen"></div><div id="estimate" aria-live="polite"></div>
   ${template ? `<label>Orientações e trocas<textarea id="instructions" maxlength="1500" rows="3" placeholder="Anote as orientações recebidas">${esc(db.plan[i])}</textarea></label>` : ""}
@@ -810,6 +923,7 @@ function edit(i, template = false) {
       foods
         .map((f, j) =>
           (!group || group === (j < 15 ? 1 : j < 30 ? 2 : j < 40 ? 3 : 4)) &&
+          !blocked.has(f) &&
           normalize(f).includes(query)
             ? btn(
                 "food:" + j,
@@ -824,13 +938,15 @@ function edit(i, template = false) {
       .map((f) => {
         const id = foods.indexOf(f);
         const a = amounts[f] || {};
-        const hint = template
-          ? ""
-          : reference(f)
-            ? "Porção do plano · " + describe([f], planned.amounts)
-            : db.quiz.mode === 1
-              ? "Sem porção cadastrada para esta refeição."
-              : "";
+        const hint = blocked.has(f)
+          ? "Este registro anterior contém um alimento que você agora evita."
+          : template
+            ? ""
+            : reference(f)
+              ? "Porção do plano · " + describe([f], planned.amounts)
+              : db.quiz.mode === 1
+                ? "Sem porção cadastrada para esta refeição."
+                : "";
         return `<div class="portion"><div class="row"><b>${esc(f)}</b>${btn("food:" + id, "Remover")}</div>${hint ? `<small class="wrap">${esc(hint)}</small>` : ""}${template ? "" : `<details><summary data-label="${id}">${esc(amountLabel(f))}</summary>`}<div class="row"><label>Quantidade<input aria-label="Quantidade de ${esc(f)}" data-amt="${id}" type="text" inputmode="decimal" maxlength="10" placeholder="Opcional" value="${esc(a.value)}"></label><label>Unidade<select aria-label="Unidade de ${esc(f)}" data-unit="${id}">${units.map((u) => `<option ${(a.unit || refUnit(f)) === u ? "selected" : ""}>${u}</option>`).join("")}</select></label></div><label data-extra="${id}" ${!a.unit || a.unit === refUnit(f) ? "hidden" : ""}>Equivalente total (${refUnit(f)})<input type="text" maxlength="10" inputmode="decimal" placeholder="Opcional, para a estimativa" data-equiv="${id}" value="${esc(a.equiv)}"></label>${template ? "" : "</details>"}</div>`;
       })
       .join("");
@@ -943,8 +1059,13 @@ document.addEventListener("submit", (e) => {
     db.quiz.review = stamp(14);
     dialog.close();
   }
-  if (e.target.id === "profile")
-    db.profile = { ...db.profile, ...Object.fromEntries(f) };
+  if (e.target.id === "profile") {
+    db.profile = { ...db.profile, ...readCare(f) };
+    const hidden = exclusions(db.profile);
+    db.quiz.favorites = db.quiz.favorites.map((a) =>
+      a.filter((f) => !hidden.has(f)),
+    );
+  }
 
   save("Alterações salvas.");
 });
@@ -1017,13 +1138,26 @@ document.addEventListener("click", async (e) => {
       update((d) => (d.water = Math.max(0, d.water - 1)));
       break;
     case "repeat": {
-      const previous = day(offset - 1);
+      const blocked = exclusions(db.profile);
+      const previous = structuredClone(day(offset - 1));
+      previous.items = previous.items.map((items, i) =>
+        previous.checks[i] === "Pulei"
+          ? []
+          : items.filter((f) => !blocked.has(f)),
+      );
       if (!previous.items.some((a) => a.length))
-        return toast("Nenhum alimento no dia anterior.");
+        return toast("Nenhum alimento disponível para repetir.");
       update((d) => {
         d.amounts ??= {};
         d.items = d.items.map((a, j) => {
-          d.amounts[j] = { ...previous.amounts?.[j], ...d.amounts[j] };
+          d.amounts[j] = {
+            ...Object.fromEntries(
+              Object.entries(previous.amounts?.[j] || {}).filter(([f]) =>
+                previous.items[j].includes(f),
+              ),
+            ),
+            ...d.amounts[j],
+          };
           return [...new Set([...a, ...previous.items[j]])];
         });
       });
@@ -1093,7 +1227,7 @@ const worker =
 function alerts() {
   modal(
     "Lembretes",
-    `<p>Escolha os horários locais. Com push, a inscrição do navegador, o fuso e os horários vão ao servidor. O diário fica aqui.</p>
+    `<p>Escolha os horários locais. Com push, a inscrição do navegador, o fuso e os horários vão ao servidor. As refeições não são enviadas ao serviço de notificações.</p>
   <form id="alerts">${reminders.map((name, i) => `<div class="row"><label><input name="a${i}" type="checkbox" ${db.alerts[i] ? "checked" : ""}> ${name}</label><input aria-label="Horário de ${name}" type="time" required name="t${i}" value="${esc(db.times?.[i] || times[i])}"></div>`).join("")}
   <label><input type="checkbox" name="silent" ${db.silent ? "checked" : ""}> Modo silencioso · pausar tudo</label>
   <label><input type="checkbox" name="push" ${db.push ? "checked" : ""}> Receber com o app fechado</label>
