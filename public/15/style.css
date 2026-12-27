@@ -1004,3 +1004,20 @@ dialog.editor {
   display: block;
   margin: 8px 0;
 }
+.foodRules {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 14px 0;
+  padding: 12px;
+}
+.foodRules legend {
+  font-weight: 650;
+}
+.foodRules label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  margin: 0;
+}

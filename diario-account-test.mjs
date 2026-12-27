@@ -95,18 +95,36 @@ async function quizFlow(p, mode = 0) {
   await screen(p, "q15");
   await p.click('[data-mode="' + mode + '"].choice');
   await p.click("#setup .primary");
+  assert.equal(await p.locator("[name=idade]").count(), 1);
+  await p.fill("[name=idade]", "17");
+  await p.click("#setup .primary");
+  assert.equal(await p.locator("[name=nome],nav button").count(), 0);
+  await p.fill("[name=idade]", "31");
+  await p.click("#setup .primary");
   await p.fill("[name=nome]", "Ana");
   await p.fill("[name=preferencias]", "Comida caseira");
   await p.click("#setup .primary");
   await p.fill("#h0", "08:15");
   await p.click("#setup .primary");
-  await p.fill("[name=idade]", "31");
+
   await p.selectOption("[name=rotina]", "Turnos alternados");
   await p.click("#setup .primary");
   await p.fill("[name=altura]", "170");
   await p.click("#setup .primary");
   await p.fill("[name=alergias]", "Castanhas");
+  await p.check('[name=bloqueio][value="0"]');
   await p.click("#setup .primary");
+  assert.equal(await p.locator("[data-pick]").count(), 0);
+  await p.selectOption(
+    "[name=cuidado]",
+    mode ? "Gestação" : "Prefiro não informar",
+  );
+  await p.click("#setup .primary");
+  for (const id of [40, 41, 42, 48])
+    assert.equal(
+      await p.locator('[data-pick="0"] option[value="' + id + '"]').count(),
+      0,
+    );
   await p.selectOption('[data-pick="0"]', "30");
   await p.selectOption('[data-pick="1"]', "0");
   await screen(p, "favorites8");
@@ -127,6 +145,9 @@ try {
   await p.reload();
   await click(p, "acct:signup");
   await sign(p);
+  assert(!created);
+  await p.check("[name=adult]");
+  await sign(p);
   await p.getByText(/Confira o e-mail para confirmar/).waitFor();
   await click(p, "acct:reset");
   await sign(p);
@@ -143,6 +164,8 @@ try {
   await p.locator(".mealTile").first().waitFor({ timeout: 4500 });
   await context.setOffline(false);
   await click(p, "meal:0");
+  for (const id of [40, 41, 42, 48])
+    assert.equal(await p.locator('[data-do="food:' + id + '"]').count(), 0);
   await screen(p, "editor15");
   await click(p, "group:3");
   assert.equal(await p.locator(".results button").count(), 10);
@@ -194,6 +217,29 @@ try {
   assert.equal(await p.getByText(/260 kcal/).count(), 0);
   await click(p, "tab:3");
   await click(p, "section:preferences");
+  await p.getByText("Ocultar da lista de alimentos").waitFor();
+  assert(await p.isChecked('[name=bloqueio][value="0"]'));
+  for (const answer of [
+    "Gestação",
+    "Amamentação",
+    "Histórico de transtorno alimentar",
+  ]) {
+    await p.selectOption("[name=cuidado]", answer);
+    await p.click("#profile button");
+    await click(p, "tab:1");
+    await p.getByText("Orientação profissional").waitFor();
+    await click(p, "tab:3");
+    await click(p, "section:preferences");
+  }
+  await p.selectOption("[name=cuidado]", "Prefiro não informar");
+  await p.fill("[name=peso]", "50");
+  await p.click("#profile button");
+  await click(p, "tab:1");
+  await p.getByText("Orientação profissional").waitFor();
+  await click(p, "tab:3");
+  await click(p, "section:preferences");
+  await p.fill("[name=peso]", "");
+
   assert.equal(await p.inputValue("[name=altura]"), "170");
   await p.fill("[name=nome]", "Amostra");
   await p.click("#profile button");
@@ -220,6 +266,7 @@ try {
   await p.locator("#access").waitFor();
   assert.equal(await p.locator(".mealTile").count(), 0);
   await quizFlow(q, 1);
+  await q.getByText("Orientação profissional").waitFor();
   await click(q, "template:1");
   await q.fill("#search", "feijao");
   await click(q, "food:10");
@@ -265,6 +312,44 @@ try {
       );
     }
   }
+  await click(q, "alerts");
+  await q.check("[name=push]");
+  await q.click("#alerts .primary");
+  await q.getByText(/Selecione ao menos/).waitFor();
+  await q.check("[name=a0]");
+  await q.fill("[name=t0]", "07:43");
+  await q.check("[name=silent]");
+  await q.click("#alerts .primary");
+  await click(q, "alerts");
+  assert(await q.isChecked("[name=silent]"));
+  assert.equal(await q.inputValue("[name=t0]"), "07:43");
+  assert.equal(await q.isChecked("[name=push]"), false);
+  await q.click("#alerts .primary");
+  await click(q, "tab:3");
+  await q.getByText("Sincronizado", { exact: true }).waitFor();
+  await click(q,"tab:0");
+  await click(q,"date:-1");
+  await click(q,"meal:1");
+  await click(q,"food:10");
+  await click(q,"food:30");
+  await q.click("#done");
+  await click(q,"tab:3");
+  await click(q,"section:preferences");
+  await q.fill('[name=restricoes]',"feijão");
+  await q.click("#profile button");
+  await click(q,"tab:0");
+  await click(q,"repeat");
+  await click(q,"meal:1");
+  assert.equal(await q.locator('[data-do="quick:10"],.results [data-do="food:10"],[data-do=apply]').count(),0);
+  await q.getByText(/registro anterior contém/).waitFor();
+  await q.locator('[data-amt="30"]').waitFor({state:"attached"});
+  await click(q,"food:10");
+  await q.click("#done");
+  await click(q,"repeat");
+  await click(q,"meal:1");
+  assert.equal(await q.locator('[data-amt="10"]').count(),0);
+  await q.click("#done");
+  await click(q,"tab:3");await q.getByText("Sincronizado",{exact:true}).waitFor();
   cloud.payload.quiz.version = 3;
   const legacy = await pageFor(await browser.newContext());
   await sign(legacy);
@@ -289,9 +374,25 @@ try {
     await partial.locator("nav button,[data-do=cancelQuiz]").count(),
     0,
   );
+  const checks = await legacy.evaluate(() =>
+    [...Array(9).keys()].map((i) =>
+      [...exclusions({ filtros: String(i) })].map((f) => foods.indexOf(f)),
+    ),
+  );
+  assert.deepEqual(checks, [
+    [40, 41, 42],
+    [43],
+    [3, 4, 5],
+    [2, 3, 4, 5],
+    [46, 47],
+    [49],
+    [48],
+    [44, 45, 46, 47],
+    [40, 41, 42, 43, 44, 45, 46, 47],
+  ]);
   assert.deepEqual(errors, []);
   console.log(
-    "Login obrigatório, quiz, cardápio, quantidades, restauração, conflito e telas responsivas OK",
+    "Login, idade, quiz, triagem, nove filtros, repetição, porções, lembretes, restauração, sincronização simulada e telas responsivas OK",
   );
 } finally {
   await browser.close();

@@ -49,6 +49,7 @@ function gate(mode = "login", msg = "") {
  ${renew ? "" : '<label>E-mail<input type="email" name="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>'}
  ${reset ? "" : `<label>Senha<input type="password" required name="password" minlength="${login ? 1 : 8}" autocomplete="${login ? "current-password" : "new-password"}" placeholder="${login ? "Sua senha" : "Mínimo de 8 caracteres"}"></label>`}
  ${signup || renew ? '<label>Confirme a senha<input type="password" name="repeat" autocomplete="new-password" required></label>' : ""}
+ ${signup ? '<label><input type="checkbox" name="adult" required> Confirmo que tenho 18 anos ou mais.</label>' : ""}
  <p role="status" id="feedback">${esc(msg)}</p>
  <button class="wide primary">${login ? "Entrar" : signup ? "Criar conta" : reset ? "Enviar link" : "Salvar senha"}</button>
  ${login ? accountButton("reset", "Esqueci minha senha", "quiet") : ""}</form>
@@ -62,6 +63,10 @@ async function access(form, f) {
     password = f.get("password");
   const note = $("#feedback"),
     submit = form.querySelector(".primary");
+  if (mode === "signup" && !f.has("adult")) {
+    note.textContent = "O cadastro exige 18 anos ou mais.";
+    return;
+  }
   if (f.has("repeat") && f.get("repeat") !== password) {
     note.textContent = "As senhas precisam ser iguais.";
     return;

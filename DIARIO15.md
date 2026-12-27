@@ -29,3 +29,9 @@ O endpoint da inscrição, a prova de controle da inscrição, o fuso, os horár
 Após autenticação, contas sem quiz concluído ou com versão antiga passam pela escolha do modo, preferências, horários, rotina, medidas opcionais, cuidados, favoritos e revisão antes de acessar o diário. Quem já respondeu pode editar em Perfil → Rever respostas do quiz. A data de revisão do plano não estima resultados médicos.
 
 Em Plano, edite os alimentos e porções por refeição. Ao selecionar em Hoje um alimento com porção cadastrada para aquela refeição, o campo recebe essa porção se ainda não foi editado. Os favoritos do quiz e os alimentos frequentes dos últimos 14 registros diários aparecem como atalhos. O histórico não define quantidades. Alterações no registro do dia preservam o modelo do plano. Repetir ontem copia as porções e preserva quantidades já registradas hoje.
+
+## Triagem e filtros
+
+O cadastro exige declaração de maioridade. O quiz v5 exige idade autodeclarada de 18 anos ou mais e uma resposta à pergunta de cuidados, incluindo a opção de não informar. As verificações são feitas pela interface e não verificam identidade. Perfis anteriores passam novamente pelas etapas com suas respostas preservadas. A confirmação e o Plano mostram orientação profissional nas situações sinalizadas. Não há diagnóstico, ajuste de dieta por medidas ou validação clínica.
+
+Os nove filtros ocultam itens identificados na lista, nos favoritos, nas sugestões e ao repetir refeições. O texto livre reconhece alguns nomes e não é um classificador de ingredientes. Os registros anteriores continuam visíveis e os filtros não garantem ausência de alérgenos. Verifique os rótulos e as condições de preparo.
