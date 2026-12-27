@@ -1,10 +1,11 @@
 const root = self.registration.scope;
 const prefix = "diario15-" + root;
-const cache = prefix + "-v4";
+const cache = prefix + "-v5";
 const files = [
   "./",
   "index.html",
   "app.js",
+  "account.js","supabase.js","config.js",
   "style.css",
   "manifest.webmanifest",
   "icon.svg",

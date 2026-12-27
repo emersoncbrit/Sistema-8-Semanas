@@ -23,7 +23,8 @@ try {
       .click();
   const press = (text) => page.getByText(text, { exact: true }).last().click();
   const data = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("diario15-v1")));
+    page.evaluate(() => JSON.parse(localStorage.getItem("diario15-guest")));
+  await click("acct:guest");
   if (process.env.SCREEN) await page.screenshot({ path: "/tmp/15.png" });
   await click("next");
   await page.locator('[data-choice="1"]').click();

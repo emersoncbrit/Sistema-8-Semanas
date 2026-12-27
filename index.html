@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <script>
       // Keep login callbacks, offline training and explicit training links intact.
-      if (location.pathname === "/" && !location.search && !location.hash && navigator.onLine) {
+      if (location.pathname === "/" && (location.hash.includes("access_token=") || location.hash.includes("error_description="))) {
+        location.replace("/15/" + location.hash);
+      } else if (location.pathname === "/" && !location.search && !location.hash && navigator.onLine) {
         location.replace("/15/");
       }
     </script>

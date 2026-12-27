@@ -9,3 +9,4 @@ treino.json
 *.p12
 *.jks
 *.keystore
+public/15/supabase.js

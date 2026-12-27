@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const api = "https://sxvmjdqpzbxsjcccqouy.supabase.co/functions/v1/diario-push";
-const key = "diario15-v1";
+let key = guestKey;
 const empty = () => ({
   days: {},
   profile: {},
@@ -8,7 +8,7 @@ const empty = () => ({
   dark: matchMedia("(prefers-color-scheme:dark)").matches,
   alerts: [],
 });
-let db = JSON.parse(localStorage.getItem(key)) || empty();
+let db = empty();
 const meals = ["Café da manhã", "Almoço", "Lanche", "Jantar"];
 const tabs = ["Hoje", "Plano", "Progresso", "Perfil"];
 const foods =
@@ -70,12 +70,7 @@ function toast(message) {
   timer = setTimeout(() => ($("output").textContent = ""), 4000);
 }
 function save(message) {
-  try {
-    localStorage.setItem(key, JSON.stringify(db));
-  } catch {
-    toast("Sem espaço para salvar. Os dados desta sessão podem se perder.");
-    return;
-  }
+  if (!persist()) return;
   render();
   if (message) toast(message);
 }
@@ -124,7 +119,7 @@ function summary() {
   return `<section class="card summary"><div class="row"><b>${modes[db.quiz.mode]}</b>${btn("quiz", "Editar")}</div><div>${goals[db.quiz.goal]}</div><small>${review()}</small></section>`;
 }
 function quiz() {
-  const draft = { goal: 0, mode: 0, review: "", ...db.quiz };
+  const draft = { goal: 0, mode: 0, review: stamp(14), ...db.quiz };
   function step(n) {
     const list = n === 0 ? goals : modes;
     const field = n === 0 ? "goal" : "mode";
@@ -132,7 +127,7 @@ function quiz() {
       "Seu plano",
       `<div class="quiz"><small>ETAPA ${n + 1} DE 3</small><progress value="${n + 1}" max="3"></progress>
    <h2>${["O que você quer acompanhar?", "Como quer organizar o dia?", "Quando quer rever seu plano?"][n]}</h2>
-   ${n < 2 ? list.map((name, j) => `<button class="choice" aria-pressed="${draft[field] === j}" data-choice="${j}"><b>${name}</b>${n === 1 ? `<small>${j ? "Cadastre as porções indicadas para cada refeição e use no diário." : "Escolha os alimentos e registre as quantidades quando quiser."}</small>` : ""}</button>`).join("") : `<p>Escolha uma data para conferir sua rotina. Você pode mudar essa data depois.</p><label>Data de revisão (opcional)<input type="date" id="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? draft.review : ""}"></label><section class="card"><b>${modes[draft.mode]}</b><p>${goals[draft.goal]}</p></section>`}
+   ${n < 2 ? list.map((name, j) => `<button class="choice" aria-pressed="${draft[field] === j}" data-choice="${j}"><b>${name}</b>${n === 1 ? `<small>${j ? "Cadastre as porções indicadas para cada refeição e use no diário." : "Escolha os alimentos e registre as quantidades quando quiser."}</small>` : ""}</button>`).join("") : `<p>Sugerimos rever a rotina em duas semanas. Você pode mudar ou remover a data.</p><label>Data de revisão (opcional)<input type="date" id="review" min="${stamp(0)}" value="${draft.review >= stamp(0) ? draft.review : ""}"></label><section class="card"><b>${modes[draft.mode]}</b><p>${goals[draft.goal]}</p></section>`}
    <div class="actions">${n ? btn("back", "Voltar") : ""}${btn("next", n === 2 ? "Salvar plano" : "Continuar", "primary")}</div></div>`,
     );
     dialog.onclick = (e) => {
@@ -191,11 +186,14 @@ function today() {
     "primary",
   )}</section>
   ${summary()}
+  ${db.quiz?.review && db.quiz.review <= stamp(0) ? btn("review", "Rever rotina e marcar próxima revisão", "wide primary") : ""}
   ${db.quiz?.goal === 1 ? waterCard(d) : ""}
   <div class="row"><h2>Refeições</h2>${btn("repeat", "Repetir ontem")}</div>
   <div class="grid">${meals.map((name, i) => btn("meal:" + i, `<span class="badge">${icon(i + 4)}</span><span class="wrap">${name}<small>${esc([d.checks[i], describe(d.items[i], d.amounts?.[i])].filter(Boolean).join(" · ") || "Adicionar alimentos")}</small></span>${icon(10)}`, "meal")).join("")}</div>
 ${db.quiz?.goal === 1 ? "" : waterCard(d)}
-  <section class="card row"><b>${db.quiz?.goal === 2 ? "Treino do dia" : "Treino"}</b>${btn("train", d.train ? "Feito ✓" : "Marcar como feito", d.train ? "active" : "")}</section>
+  <section class="card row"><b>Treino</b>${workout(offset) ? '<span class="badge">Concluído nos treinos ✓</span>' : btn("train", d.train ? "Feito ✓" : "Marcar como feito", d.train ? "active" : "")}</section>
+  <a class="wide" href="https://sistema-8-semanas.vercel.app/?treinos=1">Abrir treinos</a>
+  ${d.notes ? `<section class="card wrap"><b>Minha revisão</b><p>${esc(d.notes)}</p></section>` : ""}
   <p>Registre o dia como foi. Tudo bem mudar de ideia.</p>`;
 }
 function plan() {
@@ -223,7 +221,9 @@ function progress() {
     .join("")}</div>
   <small>Todos os registros contam, inclusive trocas e refeições puladas.</small></section>
   <div class="card row">Água registrada <b>${(week.reduce((a, d) => a + d.water, 0) / 4).toLocaleString("pt-BR")} L</b></div>
-  <div class="card row">Dias com treino <b>${week.filter((d) => d.train).length}</b></div>
+  <div class="card row">Dias com treino <b>${week.filter((d, j) => d.train || workout(j - 6)).length}</b></div>
+  <h2>Histórico completo</h2><label>Consultar outro dia<input type="date" id="historyDay" max="${stamp(0)}" value="${stamp(0)}"></label>
+  ${btn("history", "Abrir dia selecionado", "wide")}
   <h2>Diário da semana</h2>${[...range]
     .reverse()
     .map((n) =>
@@ -242,25 +242,29 @@ function progress() {
     .join("")}`;
 }
 function profile() {
-  return `<h1>Perfil</h1>${btn("quiz", "Refazer quiz inicial", "wide")}<p>Preenchimento opcional. Os dados ficam neste navegador e podem ser vistos por quem usa o mesmo perfil do dispositivo.</p>
+  return `<h1>Perfil</h1>${accountCard()}${btn("quiz", "Refazer quiz inicial", "wide")}<p>Os campos são opcionais. Use um aparelho privado. Evite inserir detalhes clínicos desnecessários.</p>
   <form id="profile">${[
     ["nome", "Como quer ser chamado?"],
     ["restricoes", "Restrições alimentares"],
     ["saude", "Observações de saúde"],
+    ["atividade", "Atividade e rotina"],
+    ["preferencias", "Preferências alimentares"],
   ]
     .map(
       ([k, l]) =>
         `<label>${l}<input maxlength="240" name="${k}" value="${esc(db.profile[k])}"></label>`,
     )
     .join("")}
-  <p>Confira os ingredientes de cada alimento. A busca não filtra alergias.</p><button class="wide primary">Salvar perfil</button></form>
+  <p>As anotações não geram uma dieta. Em caso de gestação, amamentação, histórico de transtorno alimentar ou necessidade de cuidados específicos, converse com um profissional de saúde. Confira os ingredientes de cada alimento. A busca não filtra alergias.</p><button class="wide primary">Salvar perfil</button></form>
   ${btn("alerts", "Meus lembretes", "wide")}
-  <a href="https://sistema-8-semanas.vercel.app/?treinos=1" class="wide">Voltar ao Sistema de treinos</a>
-  <h2>Privacidade</h2><p>O 15% não cria conta nem sincroniza seu diário. Limpar os dados do navegador também apaga os registros.</p>
+  <a href="https://sistema-8-semanas.vercel.app/?treinos=1" class="wide">Abrir treinos</a>
+  <h2>Privacidade</h2><p>${user ? "O diário usa a conta dos treinos. Neste dispositivo, há uma cópia local para uso offline. Sair pelo diário remove a cópia local da conta. Os lembretes são configurados por aparelho." : "O visitante usa apenas o armazenamento local. Quem usa o mesmo perfil do navegador pode ler estes dados."} As cópias exportadas contêm dados pessoais em texto. Guarde-as em local privado.</p>
   ${btn("erase", "Apagar dados do 15%", "wide danger")}
+  ${user ? accountButton("delete", "Excluir conta completa", "wide danger") : ""}
   <small>Alimentos com nomes adaptados da <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · 4ª edição</a></small>`;
 }
 function render() {
+  if (!ready) return;
   document.documentElement.classList.toggle("dark", db.dark);
   $('[data-do="alerts"]').innerHTML = icon(8);
   $('[data-do="theme"]').innerHTML = icon(db.dark ? 9 : 7);
@@ -411,7 +415,15 @@ dialog.onclose = () => (dialog.onclick = null);
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
+  if (e.target.id === "access") return access(e.target, f);
+  if (!ready) return;
+  if (e.target.id === "deleteAccount") return removeAccount(e.target, f);
   if (e.target.id === "alerts") return enable(f);
+  if (e.target.id === "reviewForm") {
+    db.days[stamp(0)] = { ...day(0), notes: f.get("notes") };
+    db.quiz.review = stamp(14);
+    dialog.close();
+  }
   if (e.target.id === "profile") db.profile = Object.fromEntries(f);
   if (e.target.id === "plan") db.plan = meals.map((_, i) => f.get("p" + i));
   save("Alterações salvas.");
@@ -419,6 +431,9 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("click", async (e) => {
   const [op, value] = (e.target.closest("button")?.dataset.do || "").split(":");
   const i = Number(value);
+  if (op === "acct" && !locked && !authBusy) return accountAction(value);
+  if (!ready || locked) return;
+  if (!fresh()) return refreshTab();
   switch (op) {
     case "close":
       dialog.close();
@@ -427,11 +442,7 @@ document.addEventListener("click", async (e) => {
       db.dark = !db.dark;
       document.documentElement.classList.toggle("dark", db.dark);
       $('[data-do="theme"]').innerHTML = icon(db.dark ? 9 : 7);
-      try {
-        localStorage.setItem(key, JSON.stringify(db));
-      } catch {
-        toast("Tema temporário.");
-      }
+      persist();
       break;
     case "tab":
     case "date":
@@ -440,12 +451,29 @@ document.addEventListener("click", async (e) => {
       render();
       scrollTo(0, 0);
       break;
+    case "review":
+      modal(
+        "Revisão da rotina",
+        `<p>O que funcionou nas últimas duas semanas? Anote o que quer conversar com seu nutricionista.</p><form id="reviewForm"><label>Minha anotação<textarea name="notes" rows="4" maxlength="1000"></textarea></label><button class="wide primary">Salvar e rever em 14 dias</button></form>`,
+      );
+      break;
     case "quiz":
       quiz();
       break;
     case "template":
       edit(i, true);
       break;
+    case "history": {
+      const pick = $("#historyDay");
+      if (!pick.value || !pick.reportValidity()) return;
+      offset = Math.round(
+        (Date.parse(pick.value) - Date.parse(stamp(0))) / 86400000,
+      );
+      tab = 0;
+      render();
+      scrollTo(0, 0);
+      break;
+    }
     case "meal":
       edit(i);
       break;
@@ -500,11 +528,12 @@ document.addEventListener("click", async (e) => {
     case "erase":
       modal(
         "Apagar o diário?",
-        `<p>Isso remove perfil, plano, lembretes e todos os registros locais do 15%. Os treinos do sistema anterior são independentes.</p>${btn("confirm", "Apagar definitivamente", "danger wide")}${btn("close", "Cancelar", "wide")}`,
+        `<p>Isso apaga o perfil, plano e histórico do diário ${user ? "neste aparelho e na nuvem" : "neste navegador"}. Os treinos e as cópias exportadas serão preservados.</p>${btn("confirm", "Apagar definitivamente", "danger wide")}${btn("close", "Cancelar", "wide")}`,
       );
       break;
     case "confirm":
       if ((db.push || db.expires) && !(await disablePush())) {
+        if (user) return;
         modal(
           "Servidor indisponível",
           "<p>Não foi possível confirmar a remoção no servidor. Você pode apagar o diário local agora. A inscrição remota expira em até 90 dias.</p>" +
@@ -524,8 +553,16 @@ document.addEventListener("click", async (e) => {
           .then((reg) => reg?.pushManager?.getSubscription())
           .then((sub) => sub?.unsubscribe())
           .catch(() => {});
-      localStorage.removeItem(key);
-      db = empty();
+      if (user) {
+        if (!(await eraseDiary())) {
+          if (dialog.open) dialog.close();
+          return;
+        }
+      } else {
+        localStorage.removeItem(key);
+        snapshot = null;
+        db = empty();
+      }
       tab = offset = 0;
       dialog.close();
       render();
@@ -551,7 +588,7 @@ function alerts() {
   modal(
     "Lembretes",
     `<p>Escolha os horários locais. Com push, a inscrição do navegador, o fuso e os horários vão ao servidor. O diário fica aqui.</p>
-  <form id="alerts">${reminders.map((name, i) => `<div class="row"><label><input name="a${i}" type="checkbox" ${db.alerts[i] ? "checked" : ""}> ${name}</label><input aria-label="Horário de ${name}" type="time" required name="t${i}" value="${db.times?.[i] || times[i]}"></div>`).join("")}
+  <form id="alerts">${reminders.map((name, i) => `<div class="row"><label><input name="a${i}" type="checkbox" ${db.alerts[i] ? "checked" : ""}> ${name}</label><input aria-label="Horário de ${name}" type="time" required name="t${i}" value="${esc(db.times?.[i] || times[i])}"></div>`).join("")}
   <label><input type="checkbox" name="silent" ${db.silent ? "checked" : ""}> Modo silencioso · pausar tudo</label>
   <label><input type="checkbox" name="push" ${db.push ? "checked" : ""}> Receber com o app fechado</label>
   <p>No iPhone, adicione o 15% à Tela de Início pelo menu Compartilhar e abra pelo ícone para receber notificações.</p>
@@ -622,9 +659,15 @@ async function enable(f) {
           userVisibleOnly: true,
           applicationServerKey: cfg.key,
         }));
+      const headers = { "Content-Type": "application/json" };
+      if (user) {
+        const session = (await client.auth.getSession()).data.session;
+        if (!session || session.user.id !== user.id) throw Error();
+        headers.Authorization = "Bearer " + session.access_token;
+      }
       const res = await fetch(api + "/schedule", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           sub,
           schedule,
@@ -660,6 +703,7 @@ async function enable(f) {
 let lastMinute = "",
   opened = stamp(0);
 function tick() {
+  if (!ready) return;
   const now = new Date();
   const hhmm = now.toTimeString().slice(0, 5);
   if (opened !== stamp(0) && !dialog.open && tab === 0) {
@@ -690,8 +734,12 @@ function tick() {
   );
   if (due.length) toast("Quando puder · " + due.join(" · "));
 }
-render();
-if (!db.quiz) quiz();
+start15().catch(() =>
+  gate(
+    "login",
+    "Não foi possível carregar o diário. Verifique a conexão e os dados locais.",
+  ),
+);
 setInterval(tick, 15000);
 document.addEventListener("visibilitychange", tick);
 // Recheck a long-lived installed app when it returns to the foreground.
